@@ -1,5 +1,5 @@
-import{dialog,showValidationMessage}from"../lib/alerts.js?v=5.53.0";
-import{esc}from"../lib/dom.js?v=5.53.0";
+import{dialog,showValidationMessage}from"../lib/alerts.js?v=5.54.0";
+import{esc}from"../lib/dom.js?v=5.54.0";
 const statusLabel={active:"Em desenvolvimento",paused:"Pausado",archived:"Arquivado",planning:"Planejamento",testing:"Testes",production:"Produção",done:"Concluído"};
 const statusIcon={active:"◌",paused:"Ⅱ",archived:"□",planning:"◇",testing:"⌁",production:"●",done:"✓"};
 const meta=p=>{const raw=p?.links&&typeof p.links==="object"&&!Array.isArray(p.links)?p.links.__project2:null;return raw||{}};
