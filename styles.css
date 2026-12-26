@@ -641,3 +641,20 @@ body.swal2-shown{touch-action:auto!important}
   .proj-toolbar .ts-wrapper{flex:1 1 160px}
   .proj-head .btn{width:100%}
 }
+
+/* Sidebar: rodapé integrado (atualizações + versão), sem botão solto */
+.sidebar{display:flex;flex-direction:column}
+.sidebar #nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.sidebar-footer{position:static;flex:0 0 auto;margin-top:var(--space-4);padding-top:var(--space-3);border-top:1px solid var(--line)}
+.update-btn{gap:10px;min-height:48px;padding:8px 12px;border-radius:var(--radius-md);background:var(--panel);border-color:var(--line);color:var(--muted);text-align:left}
+.update-btn:hover{background:var(--panel2);color:var(--text);transform:none}
+.update-btn:disabled{cursor:wait;opacity:.75}
+.update-icon{width:18px;height:18px;flex:0 0 auto}
+.update-btn.checking .update-icon{animation:td-spin .8s linear infinite}
+@keyframes td-spin{to{transform:rotate(360deg)}}
+.update-copy{flex:1;min-width:0;display:grid;gap:1px}
+.update-copy #updateLabel{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-footer .update-copy small{display:block;margin:0;font-size:10px;color:var(--muted)}
+.update-btn .status-dot{margin:0;background:var(--ok)}
+.update-btn.checking .status-dot{background:var(--muted)}
+.compact-nav .update-btn{min-height:42px;padding:6px 10px}

@@ -40,13 +40,13 @@ RETURNS TABLE(user_id uuid, email text, name text, role text, modules text[], ac
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
-select u.id::uuid, u.email, u.name,
+select u.id, u.email, u.name,
        coalesce(a.role, 'user'),
        coalesce(a.modules, '{}'),
        coalesce(a.active, true),
        u."createdAt"
   from neon_auth."user" u
-  left join public.user_module_access a on a.user_id::text = u.id
+  left join public.user_module_access a on a.user_id = u.id
  where public.is_admin()
  order by u."createdAt" desc
 $function$;
