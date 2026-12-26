@@ -1,8 +1,8 @@
-// Catálogo seed (público no repo).
-// Entradas com "personal": true apontam para conta/workspace pessoal.
-// Migração em 2 etapas (ver README): na etapa 1 o painel copia essas
-// entradas para as ferramentas customizadas da conta master no Neon;
-// só depois da confirmação elas saem deste arquivo (etapa 2).
+// Catálogo seed (público no repo): somente links genéricos.
+// Os links pessoais que viviam aqui foram migrados para as
+// ferramentas customizadas da conta master no Neon e removidos
+// deste arquivo na etapa 2 da migração (ver README). Não volte a
+// adicionar URL de conta/workspace pessoal neste catálogo.
 export const tools=[
   {
     "id": "fluxo-tools-0",
@@ -10,33 +10,6 @@ export const tools=[
     "category": "Design",
     "url": "https://excalidraw.com/",
     "icon": "FL",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "ticks-tools-1",
-    "personal": true,
-    "name": "Ticks Tools",
-    "category": "Utilidades",
-    "url": "https://script.google.com/macros/s/AKfycbyaZj626-5zUvtyK4aD4jOVyzhyJ1HaEQ7yoAMk7M_tiWnYCwT_W2XgeGJJjE5VT0o0bQ/exec",
-    "icon": "TI",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "botpress-2",
-    "personal": true,
-    "name": "botpress",
-    "category": "Automação",
-    "url": "https://app.botpress.cloud/workspaces/wkspace_01JMSXCS18Y0JYJRGSJWKEH35Y/bots/a818751b-6615-4cbc-90e4-e69ec52b91d3/webchat/v2/general",
-    "icon": "BO",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "tidio-3",
-    "personal": true,
-    "name": "Tidio",
-    "category": "Automação",
-    "url": "https://www.tidio.com/panel/dashboard",
-    "icon": "TI",
     "description": "Ferramenta do catálogo Tools Digital"
   },
   {
@@ -48,56 +21,11 @@ export const tools=[
     "description": "Ferramenta do catálogo Tools Digital"
   },
   {
-    "id": "convergence-5",
-    "personal": true,
-    "name": "Convergence",
-    "category": "IA",
-    "url": "https://proxy.convergence.ai/?_gl=1%2A1cwcbrh%2A_gcl_au%2AMTM5OTUxNzcwNC4xNzQyMDUxODg5%2A_ga%2AMTkwMDUxMDAxOS4xNzQyMDUxODg4%2A_ga_R7C5KYF0K8%2AMTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjEyNzg3MTI4MTA.%2A_ga_6CWK5JLJYC%2AMTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjE2OTkwNDY1NjA.",
-    "icon": "CO",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "deepseek-6",
-    "personal": true,
-    "name": "DeepSeek",
-    "category": "IA",
-    "url": "https://chat.deepseek.com/",
-    "icon": "DE",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "blackbox-7",
-    "personal": true,
-    "name": "Blackbox",
-    "category": "IA",
-    "url": "https://www.blackbox.ai/chat/8N5BN8V",
-    "icon": "BL",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
     "id": "poe-ia-8",
     "name": "Poe IA",
     "category": "IA",
     "url": "https://poe.com/",
     "icon": "PO",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "gemini-ia-9",
-    "personal": true,
-    "name": "Gemini IA",
-    "category": "IA",
-    "url": "https://gemini.google.com/app",
-    "icon": "GE",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "copyw-ia-10",
-    "personal": true,
-    "name": "Copyw IA",
-    "category": "IA",
-    "url": "https://app.copy.ai/teamspace/27810091/dashboard/new?tool=chat",
-    "icon": "CO",
     "description": "Ferramenta do catálogo Tools Digital"
   },
   {
@@ -245,15 +173,6 @@ export const tools=[
     "description": "Ferramenta do catálogo Tools Digital"
   },
   {
-    "id": "learningstudio-29",
-    "personal": true,
-    "name": "learningstudio",
-    "category": "IA",
-    "url": "https://learningstudioai.com/?via=krav&gad_source=1",
-    "icon": "LE",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
     "id": "blinkshot-30",
     "name": "blinkshot",
     "category": "IA",
@@ -355,15 +274,6 @@ export const tools=[
     "category": "Marketing",
     "url": "https://ads.google.com/",
     "icon": "GO",
-    "description": "Ferramenta do catálogo Tools Digital"
-  },
-  {
-    "id": "facebook-ads-43",
-    "personal": true,
-    "name": "Facebook Ads",
-    "category": "Marketing",
-    "url": "https://adsmanager.facebook.com/adsmanager/manage/campaigns?nav_source=fb4b&lsrc=lb&act=836166101606165",
-    "icon": "FA",
     "description": "Ferramenta do catálogo Tools Digital"
   },
   {
@@ -733,15 +643,6 @@ export const tools=[
     "url": "https://vercel.com",
     "icon": "▲",
     "description": "Deploy e infraestrutura"
-  },
-  {
-    "id": "supabase",
-    "personal": true,
-    "name": "Supabase",
-    "category": "Dev",
-    "url": "https://supabase.com/dashboard",
-    "icon": "S",
-    "description": "Banco, Auth e backend"
   },
   {
     "id": "appwrite",

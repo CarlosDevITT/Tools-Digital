@@ -2,7 +2,7 @@
 // versões EXATAS fixadas na jsDelivr. Nada baixa no boot: cada helper
 // carrega a lib na primeira vez que uma view o chama. Se a CDN falhar,
 // o campo continua funcionando como input/select nativo.
-import { loadScript, loadStyle } from "./alerts.js?v=5.57.0";
+import { loadScript, loadStyle } from "./alerts.js?v=5.58.0";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 export const FORM_LIB_VERSIONS = {
@@ -84,15 +84,20 @@ export async function enhanceSelect(el, options = {}) {
   if (!el || el.tomselect) return el?.tomselect || null;
   const TomSelect = await loadTomSelect();
   if (!TomSelect) return null;
-  return new TomSelect(el, {
+  try {
+    return new TomSelect(el, {
     create: false,
     allowEmptyOption: true,
     placeholder: options.placeholder || "Selecione ou busque…",
     render: {
       no_results: () => '<div class="no-results">Nenhum resultado encontrado</div>',
     },
-    ...options,
-  });
+      ...options,
+    });
+  } catch (e) {
+    console.warn("Tom Select:", e);
+    return null; // select nativo continua utilizável
+  }
 }
 
 let flatpickrPromise = null;
@@ -114,14 +119,22 @@ export async function enhanceDate(el, options = {}) {
   if (!el || el._flatpickr) return el?._flatpickr || null;
   const flatpickr = await loadFlatpickr();
   if (!flatpickr) return null;
-  return flatpickr(el, {
-    locale: window.flatpickr?.l10ns?.pt || "pt",
-    dateFormat: "d/m/Y",
-    allowInput: true,
+  try {
+    return flatpickr(el, {
+      locale: window.flatpickr?.l10ns?.pt || "pt",
+      dateFormat: "d/m/Y",
+      allowInput: true,
+      // static: calendário dentro do wrapper do input (dentro do
+      // modal), não no body atrás do backdrop do SweetAlert2.
+      static: true,
     ...options,
-    onChange: (dates, _str, instance) => {
-      el.dataset.iso = dates[0] ? instance.formatDate(dates[0], "Y-m-d") : "";
-      options.onChange?.(dates, _str, instance);
-    },
-  });
+      onChange: (dates, _str, instance) => {
+        el.dataset.iso = dates[0] ? instance.formatDate(dates[0], "Y-m-d") : "";
+        options.onChange?.(dates, _str, instance);
+      },
+    });
+  } catch (e) {
+    console.warn("Flatpickr:", e);
+    return null; // input de data nativo continua utilizável
+  }
 }

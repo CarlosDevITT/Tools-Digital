@@ -17,12 +17,12 @@
 // transação e desfazer exclusão. Restou o mínimo para o escopo funcionar:
 // alternância PF/PJ, filtro de empresa, Minha conta/Família e os campos
 // de empresa/conta/destino no lançamento, quando já existem dados disso.
-import { dialog, alertConfirm, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.57.0";
-import { esc } from "../lib/dom.js?v=5.57.0";
-import { money, monthKey, download } from "../lib/format.js?v=5.57.0";
-import { maskCurrency, enhanceSelect, enhanceDate } from "../lib/forms.js?v=5.57.0";
-import { renderGrid, renderChart } from "../lib/data-ui.js?v=5.57.0";
-import { saveFinanceTransaction, deleteCloudRecord, makeCloudId } from "../services/neon.js?v=5.57.0";
+import { dialog, alertConfirm, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.58.0";
+import { esc } from "../lib/dom.js?v=5.58.0";
+import { money, monthKey, download } from "../lib/format.js?v=5.58.0";
+import { maskCurrency, enhanceSelect, enhanceDate } from "../lib/forms.js?v=5.58.0";
+import { renderGrid, renderChart } from "../lib/data-ui.js?v=5.58.0";
+import { saveFinanceTransaction, deleteCloudRecord, makeCloudId } from "../services/neon.js?v=5.58.0";
 
 // ---------------------------------------------------------------------------
 // Estado da tela (só em memória; nada novo vai para o localStorage)
@@ -381,7 +381,10 @@ async function transactionDialog(ctx, tx = null) {
         return options;
       };
       paintCategories();
-      const tom = await enhanceSelect(categorySelect, { create: true, placeholder: "Escolha ou crie uma categoria" });
+      // Botões ligados antes de qualquer await: se uma biblioteca
+      // falhar ao carregar, o diálogo continua totalmente utilizável
+      // (e fechável) com os campos nativos.
+      let tom = null;
       document.querySelectorAll("[data-fin-type]").forEach((btn) => {
         btn.onclick = () => {
           typeInput.value = btn.dataset.finType;
@@ -397,6 +400,7 @@ async function transactionDialog(ctx, tx = null) {
       });
       maskCurrency(document.querySelector("#finAmount"));
       enhanceDate(document.querySelector("#finDate"), { defaultDate: new Date(isoDate + "T12:00:00") });
+      tom = await enhanceSelect(categorySelect, { create: true, placeholder: "Escolha ou crie uma categoria" });
     },
     preConfirm: () => {
       const description = document.querySelector("#finDesc").value.trim();

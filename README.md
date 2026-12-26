@@ -40,24 +40,34 @@ credenciais, fluxo/diagramas, operações de IA (JEV) e utilitários
 
 ```text
 index.html            Casca do app (sidebar, topbar, command palette)
-styles.css            Estilos globais
+404.html              Página de erro
+styles.css            Estilos globais (tokens + temas)
 sw.js                 Service worker (precache + cache em tempo de execução)
 manifest.json         Manifesto do PWA
-404.html              Página de erro
 assets/               Imagens e ícones
 src/
   main.js             Orquestrador: estado global, rotas por view, render
-  data/tools.js       Catálogo legado de ferramentas
+  data/tools.js       Catálogo público (somente links genéricos)
+  lib/                Utilidades centrais: alerts (SweetAlert2/Toastify),
+                      forms (IMask/Tom Select/Flatpickr), data-ui
+                      (Grid.js/Chart.js/Swiper/Tippy), dom, format
   modules/            Um módulo por domínio (financeiro, projetos, notas,
                       ferramentas, cofre, fluxo, IA, conversor etc.)
   services/           neon.js (dados/auth) e jev.js (cliente da IA)
-api/ai/jev/           Função serverless de decisão do JEV
-api/github/           Função serverless que lista os repositórios
-migrations/           Migrations SQL do banco Neon
+api/
+  _lib/security.js    Rate limit/headers/validação das funções
+  ai/jev/decide.js    Função serverless de decisão do JEV
+  github/repos.js     Função serverless que lista os repositórios
+migrations/           Migrations SQL do banco Neon (rodar manualmente)
 scripts/              Scripts utilitários (ex.: seed do catálogo)
 docs/                 Documentação dos módulos
 tests/                Testes com o runner nativo do Node (node:test)
 ```
+
+Os arquivos da raiz (`index.html`, `styles.css`, `sw.js`,
+`manifest.json`, `404.html`) ficam na raiz de propósito: o GitHub
+Pages serve o site a partir dela e o service worker precisa estar no
+escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Como rodar localmente
 
@@ -138,31 +148,43 @@ serverless `api/github/repos.js`:
   security em `finance_goals` (isolamento por dono). Precisa ser rodada
   manualmente no SQL Editor do Neon; o cabeçalho do arquivo traz as
   consultas de conferência.
-- **Catálogo público (`src/data/tools.js`):** links são públicos no
-  repo. Os que apontam para conta/workspace pessoal estão marcados com
-  `"personal": true` e em migração para o banco (ver abaixo).
+- **Catálogo público (`src/data/tools.js`):** só links genéricos —
+  tudo ali é público no repo. Links de conta/workspace pessoal vivem
+  nas ferramentas customizadas da conta no Neon, nunca no seed.
 
-## Migração dos links pessoais do catálogo (2 etapas)
+## Migração dos links pessoais do catálogo (concluída)
 
-Os links pessoais do seed (`"personal": true` em `src/data/tools.js`)
-estão saindo do repo público sem perder os atalhos:
+Os 11 links pessoais que viviam no seed público saíram do repo sem
+perder os atalhos, em 2 etapas:
 
-1. **Etapa 1 (atual, 5.57.0):** ao abrir o painel logado como master,
-   o app copia cada link pessoal para as ferramentas customizadas da
-   conta no Neon (id estável `personal-<id do seed>`, sem duplicar em
-   recarregamentos) e mostra um toast com a quantidade migrada. A
-   cópia da conta tem preferência na tela — o seed não aparece dobrado,
-   e favoritos/recentes/uso apontando para o id antigo são remapeados.
-   O `scripts/seed-tools.mjs` também não semeia mais links pessoais no
-   catálogo global.
-2. **Etapa 2 (depois da confirmação):** com o Carlos confirmando que
-   abriu o painel logado e os links estão na conta, as entradas
-   pessoais saem de `src/data/tools.js` e as linhas antigas delas no
-   catálogo global do Neon são desativadas.
+1. **Etapa 1 (5.57.0):** ao abrir o painel logado como master, o app
+   copiou cada link pessoal para as ferramentas customizadas da conta
+   no Neon (id estável `personal-<id antigo>`, sem duplicar) e mostrou
+   um toast com a quantidade migrada. O Carlos confirmou a migração.
+2. **Etapa 2 (5.58.0):** as entradas pessoais foram removidas de
+   `src/data/tools.js` (catálogo público ficou só com links genéricos)
+   e o código de migração saiu do app. Restou apenas o mapa de aliases
+   antigo → cópia (só ids, sem URLs) em
+   `src/modules/tools-cockpit.js`, para favoritos/recentes/uso e
+   referências antigas continuarem resolvendo. O
+   `scripts/seed-tools.mjs` só semeia links genéricos.
+
+**Pendente (Carlos):** rodar
+`migrations/deactivate-personal-catalog-links.sql` no SQL Editor do
+Neon para desativar as linhas antigas desses links no catálogo global
+(`tool_catalog`, `kind = 'catalog'`) e apagar as URLs delas. As cópias
+da conta master não são tocadas. O cabeçalho do arquivo traz as
+consultas de conferência antes/depois.
+
+**Histórico do Git:** remover do arquivo atual não apaga o passado —
+os links antigos continuam visíveis nos commits anteriores deste repo
+público. Se algum deles era credencial de verdade (token, macro ou
+link de acesso), rotacione/revogue no serviço de origem; só a rotação
+invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.57.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.58.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

@@ -92,12 +92,91 @@ function nativeFallback(o) {
   return { isConfirmed: true, isDenied: false, value: undefined };
 }
 
+// Fecha qualquer diálogo anterior e espera o container sair do DOM
+// antes de abrir o próximo (diálogos aninhados de cofre/SOP/KB/OS
+// chamam closeDialog() e abrem outro em seguida). Se a animação de
+// fechar travar, remove o resíduo para nunca sobrar overlay na tela.
+async function closePreviousDialog(Swal) {
+  const container = document.querySelector(".swal2-container");
+  if (!container) return;
+  try { Swal.close(); } catch {}
+  const deadline = Date.now() + 500;
+  while (container.isConnected && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  if (container.isConnected) {
+    container.remove();
+    document.body.classList.remove("swal2-shown", "swal2-height-auto");
+    document.documentElement.classList.remove("swal2-shown", "swal2-height-auto");
+  }
+}
+
+// Destrói widgets de formulário criados dentro do popup (Tom Select,
+// Flatpickr, IMask) para não vazarem listeners/dropdowns após fechar.
+function destroyPopupWidgets(popup) {
+  popup?.querySelectorAll("select, input").forEach((el) => {
+    try { el.tomselect?.destroy?.(); } catch {}
+    try { el._flatpickr?.destroy?.(); } catch {}
+    try { el._tdMask?.destroy?.(); } catch {}
+  });
+  document.querySelectorAll(".flatpickr-calendar.open").forEach((el) => el.remove());
+}
+
 // Diálogo genérico (formulários, listas, detalhes): aceita as mesmas
 // opções do SweetAlert2 e devolve o resultado dele.
+// Fechamento garantido: X, Cancelar, clique fora e Esc sempre fecham
+// (salvo allowEscapeKey/allowOutsideClick explicitamente false), mesmo
+// com Tom Select/Flatpickr abertos dentro do diálogo capturando o Esc.
 export async function dialog(options = {}) {
   const o = withDefaults(options);
   const Swal = await loadSwal();
   if (!Swal) return nativeFallback(o);
+  await closePreviousDialog(Swal);
+
+  const callerDidOpen = o.didOpen;
+  const callerWillClose = o.willClose;
+  const callerDidClose = o.didClose;
+  let container = null;
+  let escapeHandler = null;
+
+  o.didOpen = (popup) => {
+    container = popup.closest(".swal2-container");
+    if (o.allowEscapeKey !== false) {
+      escapeHandler = (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        try { Swal.close(); } catch {}
+      };
+      popup.addEventListener("keydown", escapeHandler, true);
+    }
+    try {
+      const result = callerDidOpen?.(popup);
+      if (result?.catch) result.catch((e) => console.warn("didOpen do diálogo:", e));
+    } catch (e) {
+      console.warn("didOpen do diálogo:", e);
+    }
+  };
+  o.willClose = (popup) => {
+    if (escapeHandler) popup.removeEventListener("keydown", escapeHandler, true);
+    destroyPopupWidgets(popup);
+    try { callerWillClose?.(popup); } catch (e) { console.warn("willClose do diálogo:", e); }
+  };
+  o.didClose = () => {
+    try { callerDidClose?.(); } catch (e) { console.warn("didClose do diálogo:", e); }
+    // Rede de segurança: se o container deste diálogo continuar no DOM
+    // após a animação de fechar, remove para não bloquear a tela.
+    const own = container;
+    setTimeout(() => {
+      if (own?.isConnected && !own.querySelector(".swal2-popup.swal2-show")) {
+        own.remove();
+        if (!document.querySelector(".swal2-container")) {
+          document.body.classList.remove("swal2-shown", "swal2-height-auto");
+          document.documentElement.classList.remove("swal2-shown", "swal2-height-auto");
+        }
+      }
+    }, 600);
+  };
   return Swal.fire(o);
 }
 
