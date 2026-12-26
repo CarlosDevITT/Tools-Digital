@@ -139,13 +139,30 @@ serverless `api/github/repos.js`:
   manualmente no SQL Editor do Neon; o cabeçalho do arquivo traz as
   consultas de conferência.
 - **Catálogo público (`src/data/tools.js`):** links são públicos no
-  repo. Parte deles aponta para workspaces/contas pessoais — decisão
-  pendente do Carlos: manter como está, mover os pessoais para o banco
-  (catálogo na nuvem) ou remover do repo público.
+  repo. Os que apontam para conta/workspace pessoal estão marcados com
+  `"personal": true` e em migração para o banco (ver abaixo).
+
+## Migração dos links pessoais do catálogo (2 etapas)
+
+Os links pessoais do seed (`"personal": true` em `src/data/tools.js`)
+estão saindo do repo público sem perder os atalhos:
+
+1. **Etapa 1 (atual, 5.57.0):** ao abrir o painel logado como master,
+   o app copia cada link pessoal para as ferramentas customizadas da
+   conta no Neon (id estável `personal-<id do seed>`, sem duplicar em
+   recarregamentos) e mostra um toast com a quantidade migrada. A
+   cópia da conta tem preferência na tela — o seed não aparece dobrado,
+   e favoritos/recentes/uso apontando para o id antigo são remapeados.
+   O `scripts/seed-tools.mjs` também não semeia mais links pessoais no
+   catálogo global.
+2. **Etapa 2 (depois da confirmação):** com o Carlos confirmando que
+   abriu o painel logado e os links estão na conta, as entradas
+   pessoais saem de `src/data/tools.js` e as linhas antigas delas no
+   catálogo global do Neon são desativadas.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.56.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.57.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

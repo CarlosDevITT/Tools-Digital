@@ -609,6 +609,8 @@ body.swal2-shown{touch-action:auto!important}
 .proj-btn{min-height:36px;padding:0 12px;font-size:13px;text-decoration:none}
 .proj-btn--danger{color:var(--danger)}
 .proj-swiper{padding-bottom:26px}
+.td-swiper-fallback .swiper-wrapper{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}
+.td-swiper-fallback .swiper-slide{flex:0 0 auto}
 .proj-slide{width:min(300px,82vw)}
 .proj-recent{display:grid;gap:6px;height:100%;background:var(--surface-grad);border:1px solid var(--line);border-radius:var(--radius-lg);padding:16px;color:var(--text);text-decoration:none}
 .proj-recent span{color:var(--muted);font-size:12px}

@@ -14,7 +14,9 @@ const extra=[
  ["ninite","Ninite","diagnostico-so"],["ventoy","Ventoy","diagnostico-so"],["crystaldiskinfo","CrystalDiskInfo","diagnostico-so"],["advanced-ip-scanner","Advanced IP Scanner","diagnostico-so"]
 ].map(([id,name,category])=>({id:"seed-"+id,name,category,url:null,icon:null,description:""}));
 
-const rows=legacyTools.map(t=>({...t,category:special[normalize(t.name)]||categoryMap[t.category]||"utilidades"}));
+// Links pessoais não entram mais no catálogo global: vivem nas
+// ferramentas customizadas da conta master (migração em 2 etapas).
+const rows=legacyTools.filter(t=>!t.personal).map(t=>({...t,category:special[normalize(t.name)]||categoryMap[t.category]||"utilidades"}));
 const existing=new Set(rows.map(t=>normalize(t.name)));
 rows.push(...extra.filter(t=>!existing.has(normalize(t.name))));
 
@@ -29,4 +31,4 @@ for(const t of rows){
    icon=COALESCE(public.tool_catalog.icon,excluded.icon), updated_at=now(), deleted_at=NULL
  `;
 }
-console.log(`Seed concluído: ${rows.length} registros processados; os 93 IDs legados foram preservados.`);
+console.log(`Seed concluído: ${rows.length} registros processados (links pessoais fora do catálogo global).`);

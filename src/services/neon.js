@@ -155,7 +155,7 @@ export async function listToolCockpitSnapshot(since=null){
   after(neon.from("tool_knowledge_entries").select("id,tool_id,title,error_code,tags,updated_at").is("deleted_at",null))
  ]);
  for(const r of [tools,stacks,quickLinks,checklists,knowledge])if(r.error)throw r.error;
- return{userId:s.user.id,tools:tools.data||[],stacks:stacks.data||[],quickLinks:quickLinks.data||[],checklists:checklists.data||[],knowledge:knowledge.data||[],serverTime:new Date().toISOString()}
+ return{userId:s.user.id,email:s.user.email||"",tools:tools.data||[],stacks:stacks.data||[],quickLinks:quickLinks.data||[],checklists:checklists.data||[],knowledge:knowledge.data||[],serverTime:new Date().toISOString()}
 }
 export async function getToolKnowledgeEntry(id){const s=await getSession();if(!s)return null;const r=await neon.from("tool_knowledge_entries").select("id,tool_id,title,body,error_code,tags,updated_at").eq("id",id).maybeSingle();if(r.error)throw r.error;return r.data||null}
 

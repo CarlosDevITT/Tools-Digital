@@ -1,7 +1,7 @@
 // Dados e UI (Lote 5): Grid.js, Chart.js, Swiper e Tippy sob demanda,
 // versões EXATAS fixadas na jsDelivr. Nada baixa no boot — só quando a
 // view chama. Se a CDN falhar, a função retorna null e a view segue.
-import { loadScript, loadStyle } from "./alerts.js?v=5.56.0";
+import { loadScript, loadStyle } from "./alerts.js?v=5.57.0";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 export const DATA_UI_VERSIONS = {
@@ -33,6 +33,7 @@ function loadGrid() {
 // columns: ["Nome", ...] ou objetos do Grid.js; data: array de arrays/objetos.
 export async function renderGrid(el, { columns = [], data = [], pageSize = 10, search = true } = {}) {
   if (!el) return null;
+  try {
   const gridjs = await loadGrid();
   if (!gridjs) return null;
   el.innerHTML = "";
@@ -60,6 +61,7 @@ export async function renderGrid(el, { columns = [], data = [], pageSize = 10, s
   });
   grid.render(el);
   return grid;
+  } catch (e) { console.warn("Grid.js indisponível:", e); return null; }
 }
 
 let chartPromise = null;
@@ -76,6 +78,7 @@ function loadChart() {
 // config: {type, labels, datasets:[{label,data,...}], options}
 export async function renderChart(canvas, config = {}) {
   if (!canvas) return null;
+  try {
   const Chart = await loadChart();
   if (!Chart) return null;
   canvas._tdChart?.destroy?.();
@@ -104,6 +107,7 @@ export async function renderChart(canvas, config = {}) {
     },
   });
   return canvas._tdChart;
+  } catch (e) { console.warn("Chart.js indisponível:", e); return null; }
 }
 
 let swiperPromise = null;
@@ -119,21 +123,31 @@ function loadSwiper() {
 }
 
 // Carrossel Swiper no elemento .swiper informado.
+// NUNCA passar navigation/pagination como undefined: isso sobrescreve
+// o default do bundle e o módulo Navigation quebra lendo
+// params.navigation.enabled (derrubou Projetos no Firefox). As chaves
+// só entram na config quando os elementos existem no DOM. Qualquer
+// falha vira fallback: slides visíveis com scroll horizontal.
 export async function initSwiper(el, options = {}) {
   if (!el) return null;
-  const Swiper = await loadSwiper();
-  if (!Swiper) return null;
-  if (el.swiper) return el.swiper;
-  return new Swiper(el, {
-    slidesPerView: "auto",
-    spaceBetween: 16,
-    grabCursor: true,
-    pagination: el.querySelector(".swiper-pagination") ? { el: el.querySelector(".swiper-pagination"), clickable: true } : undefined,
-    navigation: el.querySelector(".swiper-button-next")
-      ? { nextEl: el.querySelector(".swiper-button-next"), prevEl: el.querySelector(".swiper-button-prev") }
-      : undefined,
-    ...options,
-  });
+  try {
+    const Swiper = await loadSwiper();
+    if (!Swiper) throw new Error("Swiper não carregou");
+    if (el.swiper) return el.swiper;
+    const config = { slidesPerView: "auto", spaceBetween: 16, grabCursor: true };
+    const paginationEl = el.querySelector(".swiper-pagination");
+    if (paginationEl) config.pagination = { el: paginationEl, clickable: true };
+    const nextEl = el.querySelector(".swiper-button-next");
+    const prevEl = el.querySelector(".swiper-button-prev");
+    if (nextEl && prevEl) config.navigation = { nextEl, prevEl };
+    for (const [k, v] of Object.entries(options || {})) if (v !== undefined) config[k] = v;
+    el.classList.remove("td-swiper-fallback");
+    return new Swiper(el, config);
+  } catch (e) {
+    console.warn("Swiper indisponível, usando scroll horizontal:", e);
+    el.classList.add("td-swiper-fallback");
+    return null;
+  }
 }
 
 let tippyPromise = null;
@@ -152,14 +166,16 @@ function loadTippy() {
 // Tooltips nos elementos com data-tippy-content dentro de root
 // (padrão: documento inteiro). Não duplica instâncias já criadas.
 export async function initTooltips(root = document) {
-  const els = [...root.querySelectorAll("[data-tippy-content]")].filter((el) => !el._tippy);
-  if (!els.length) return [];
-  const tippy = await loadTippy();
-  if (!tippy) return [];
-  return tippy(els, {
-    theme: "td",
-    delay: [350, 0],
-    placement: "bottom",
-    arrow: true,
-  });
+  try {
+    const els = [...root.querySelectorAll("[data-tippy-content]")].filter((el) => !el._tippy);
+    if (!els.length) return [];
+    const tippy = await loadTippy();
+    if (!tippy) return [];
+    return tippy(els, {
+      theme: "td",
+      delay: [350, 0],
+      placement: "bottom",
+      arrow: true,
+    });
+  } catch (e) { console.warn("Tippy indisponível:", e); return []; }
 }

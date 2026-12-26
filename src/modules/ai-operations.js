@@ -1,7 +1,7 @@
-import{dialog,alertConfirm}from"../lib/alerts.js?v=5.56.0";
-import{buildAgentDecisionState,buildAgentQuestions,requestJevDecision,enforceDecisionPolicy}from"../services/jev.js?v=5.56.0";
-import{esc}from"../lib/dom.js?v=5.56.0";
-import{uid}from"../lib/format.js?v=5.56.0";
+import{dialog,alertConfirm}from"../lib/alerts.js?v=5.57.0";
+import{buildAgentDecisionState,buildAgentQuestions,requestJevDecision,enforceDecisionPolicy}from"../services/jev.js?v=5.57.0";
+import{esc}from"../lib/dom.js?v=5.57.0";
+import{uid}from"../lib/format.js?v=5.57.0";
 const KEY="td:ai-ops:v1";
 const seed=()=>({mode:"assisted",decisionEngine:"jev",jev:{enabled:true,provider:"OpenAI",status:"adapter-ready",minConfidence:.78,reviewBelow:.78,budget:{monthlyUsd:5,spentUsd:0,calls:0,inputTokens:0,outputTokens:0,blocked:0}},agents:[
 {id:uid(),name:"Diamond IA",role:"Chefe dos Agentes",icon:"◆",status:"working",task:"Supervisionando JEV e toda a equipe",tools:["JEV","Orquestração","Aprovações","Agentes"],autonomy:"assisted",chief:true},{id:uid(),name:"JEV Router",role:"Motor de Decisão",icon:"J",status:"working",task:"Roteamento, prioridade e guardrails",tools:["Choice","Score","Noul"],autonomy:"assisted"},

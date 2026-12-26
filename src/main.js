@@ -1,24 +1,24 @@
-import{initTooltips}from"./lib/data-ui.js?v=5.56.0";
-import{dialog,alertConfirm,alertPrompt,alertError,closeDialog,showValidationMessage,toast as toastLib}from"./lib/alerts.js?v=5.56.0";
-import{getTools,findTool,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,localToolSearch,monthlySaasTotals,refreshToolCockpit,clearToolCockpit}from"./modules/tools-cockpit.js?v=5.56.0";
-import{operationsHtml,bindToolOperations}from"./modules/tools-operations.js?v=5.56.0";
-import{toolsDashboardHtml,bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.56.0";
-import{openKnowledgeEntry}from"./modules/tools-knowledge.js?v=5.56.0";
-import{stacksHtml,bindStacks}from"./modules/tools-stacks.js?v=5.56.0";
-import{customToolsButton,bindCustomTools}from"./modules/tools-custom.js?v=5.56.0";
-import{converterView,bindConverter}from"./modules/image-converter.js?v=5.56.0";
-import{esc}from"./lib/dom.js?v=5.56.0";
-import{money,download}from"./lib/format.js?v=5.56.0";
-import{generateQrDataUrl}from"./modules/qr-code.js?v=5.56.0";
+import{initTooltips}from"./lib/data-ui.js?v=5.57.0";
+import{dialog,alertConfirm,alertPrompt,alertError,closeDialog,showValidationMessage,toast as toastLib}from"./lib/alerts.js?v=5.57.0";
+import{getTools,findTool,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,localToolSearch,monthlySaasTotals,refreshToolCockpit,clearToolCockpit,getToolIdAliases}from"./modules/tools-cockpit.js?v=5.57.0";
+import{operationsHtml,bindToolOperations}from"./modules/tools-operations.js?v=5.57.0";
+import{toolsDashboardHtml,bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.57.0";
+import{openKnowledgeEntry}from"./modules/tools-knowledge.js?v=5.57.0";
+import{stacksHtml,bindStacks}from"./modules/tools-stacks.js?v=5.57.0";
+import{customToolsButton,bindCustomTools}from"./modules/tools-custom.js?v=5.57.0";
+import{converterView,bindConverter}from"./modules/image-converter.js?v=5.57.0";
+import{esc}from"./lib/dom.js?v=5.57.0";
+import{money,download}from"./lib/format.js?v=5.57.0";
+import{generateQrDataUrl}from"./modules/qr-code.js?v=5.57.0";
 const toolsProxy=new Proxy([],{get(_,p){const a=getTools();const v=a[p];return typeof v==="function"?v.bind(a):v}}),tools=toolsProxy;
-import{mountFlow}from"./modules/flow-tools.js?v=5.56.0";
-import{mountAiOperations}from"./modules/ai-operations.js?v=5.56.0";
-import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar,clearLocalUserData}from"./modules/session.js?v=5.56.0";
-import{projectSource,projects2View,project2Dialog,bindProjects2}from"./modules/projects.js?v=5.56.0";
-import{bootstrapApp}from"./modules/bootstrap.js?v=5.56.0";
-import{secondBrainView,mountSecondBrain}from"./modules/second-brain.js?v=5.56.0";
-import{financeView,bindFinance}from"./modules/finance.js?v=5.56.0";
-import{getSession,signIn,signUp,signOut,pullCloud,pushCloud,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,addActivity,listFlows,saveFlowDocument,deleteFlowDocument,deleteCloudRecord,deleteCloudFavorite,replaceCloudFavorites,makeCloudId,saveKnowledgeNote,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,searchKnowledgeNotes,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,saveSettings,requestPasswordReset,getInfrastructureStatus,getCurrentModuleAccess,adminListUsers,adminSetUserAccess}from"./services/neon.js?v=5.56.0";
+import{mountFlow}from"./modules/flow-tools.js?v=5.57.0";
+import{mountAiOperations}from"./modules/ai-operations.js?v=5.57.0";
+import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar,clearLocalUserData}from"./modules/session.js?v=5.57.0";
+import{projectSource,projects2View,project2Dialog,bindProjects2}from"./modules/projects.js?v=5.57.0";
+import{bootstrapApp}from"./modules/bootstrap.js?v=5.57.0";
+import{secondBrainView,mountSecondBrain}from"./modules/second-brain.js?v=5.57.0";
+import{financeView,bindFinance}from"./modules/finance.js?v=5.57.0";
+import{getSession,signIn,signUp,signOut,pullCloud,pushCloud,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,addActivity,listFlows,saveFlowDocument,deleteFlowDocument,deleteCloudRecord,deleteCloudFavorite,replaceCloudFavorites,makeCloudId,saveKnowledgeNote,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,searchKnowledgeNotes,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,saveSettings,requestPasswordReset,getInfrastructureStatus,getCurrentModuleAccess,adminListUsers,adminSetUserAccess}from"./services/neon.js?v=5.57.0";
 const $=s=>document.querySelector(s),store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let view="account",category="Todos",financeScope=store.get("td:finance:scope","personal"),financeEntities=[],financeMembers=[],financeAccounts=[],financeMemberFilter=store.get("td:finance:member","me");
 const projects=[
@@ -186,7 +186,7 @@ function runCommand(i=commandIndex){const x=commandItems[i];if(!x)return;if(x.ki
 function openCommand(){overlay.hidden=false;input.value="";command();setTimeout(()=>input.focus(),0)}
 function closeCommand(){overlay.hidden=true}
 $("#commandBtn").onclick=openCommand;input.oninput=e=>command(e.target.value);document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand();return}if(overlay.hidden)return;if(e.key==="Escape"){closeCommand();return}if(e.key==="ArrowDown"){e.preventDefault();commandIndex=Math.min(commandIndex+1,commandItems.length-1);paintCommandSelection()}else if(e.key==="ArrowUp"){e.preventDefault();commandIndex=Math.max(commandIndex-1,0);paintCommandSelection()}else if(e.key==="Enter"){e.preventDefault();runCommand()}});overlay.onclick=e=>{if(e.target===overlay)closeCommand()};
-const APP_VERSION="5.56.0";let swRegistration=null,refreshing=false,updatePromptOpen=false;
+const APP_VERSION="5.57.0";let swRegistration=null,refreshing=false,updatePromptOpen=false;
 $("#appVersion").textContent="Tools Digital v"+APP_VERSION;
 async function updatePrompt(worker){if(!worker||updatePromptOpen)return;updatePromptOpen=true;const ok=(await alertConfirm({title:"Nova atualização disponível",text:"Uma nova versão do Tools Digital está pronta para instalar.",icon:"info",showCancelButton:true,confirmButtonText:"Atualizar agora",cancelButtonText:"Depois"})).isConfirmed;if(ok)worker.postMessage({type:"SKIP_WAITING"});updatePromptOpen=false}
 navigator.serviceWorker?.addEventListener?.("message",event=>{if(event.data?.type==="TD_VERSION_ACTIVATED"&&event.data.version===APP_VERSION&&!sessionStorage.getItem("td:version-reloaded:"+APP_VERSION)){sessionStorage.setItem("td:version-reloaded:"+APP_VERSION,"1");location.reload()}});
@@ -195,7 +195,7 @@ $("#updateBtn")?.addEventListener("click",()=>checkForUpdates(true));
 if("serviceWorker"in navigator)window.addEventListener("load",async()=>{try{swRegistration=await navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"});if(swRegistration.waiting)swRegistration.waiting.postMessage({type:"SKIP_WAITING"});swRegistration.addEventListener("updatefound",()=>{const w=swRegistration.installing;if(!w)return;w.addEventListener("statechange",()=>{if(w.state==="installed"&&navigator.serviceWorker.controller)w.postMessage({type:"SKIP_WAITING"})})});navigator.serviceWorker.addEventListener("controllerchange",()=>{if(refreshing)return;refreshing=true;location.reload()});setTimeout(()=>checkForUpdates(false),1500)}catch{}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&swRegistration)checkForUpdates(false)});
 window.addEventListener("online",()=>{if(swRegistration)checkForUpdates(false);if(state.session){store.set("td:sync:pending",true);queueCloudSync();toast("Conexão restaurada · sincronizando")}});window.addEventListener("offline",()=>{paintSyncStatus();toast("Modo offline ativado","info")});
-window.addEventListener("td:tools-refreshed",()=>{if(view==="tools"||view==="dashboard")render()});
+window.addEventListener("td:tools-refreshed",()=>{const aliases=getToolIdAliases(),mapId=id=>aliases[id]||id;let changed=false;const favs=[...state.favorites].map(mapId);if(favs.join()!==[...state.favorites].join()){state.favorites=new Set(favs);store.set("td:favorites",favs);changed=true}const recent=[...new Set(state.recent.map(mapId))];if(recent.join()!==state.recent.join()){state.recent=recent;store.set("td:recent",recent);changed=true}for(const[id,count]of Object.entries(state.usage)){const next=mapId(id);if(next!==id){state.usage[next]=(state.usage[next]||0)+count;delete state.usage[id];changed=true}}if(changed){store.set("td:usage",state.usage);queueCloudSync()}if(view==="tools"||view==="dashboard")render()});
 clearTimeout(window.__tdBootTimer);bootstrapApp({
  restoreSession:()=>restoreUserSession({getSession,loadAccountData,hydrateCloud,state}),
  render,

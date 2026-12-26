@@ -1,3 +1,8 @@
+// Catálogo seed (público no repo).
+// Entradas com "personal": true apontam para conta/workspace pessoal.
+// Migração em 2 etapas (ver README): na etapa 1 o painel copia essas
+// entradas para as ferramentas customizadas da conta master no Neon;
+// só depois da confirmação elas saem deste arquivo (etapa 2).
 export const tools=[
   {
     "id": "fluxo-tools-0",
@@ -9,6 +14,7 @@ export const tools=[
   },
   {
     "id": "ticks-tools-1",
+    "personal": true,
     "name": "Ticks Tools",
     "category": "Utilidades",
     "url": "https://script.google.com/macros/s/AKfycbyaZj626-5zUvtyK4aD4jOVyzhyJ1HaEQ7yoAMk7M_tiWnYCwT_W2XgeGJJjE5VT0o0bQ/exec",
@@ -17,6 +23,7 @@ export const tools=[
   },
   {
     "id": "botpress-2",
+    "personal": true,
     "name": "botpress",
     "category": "Automação",
     "url": "https://app.botpress.cloud/workspaces/wkspace_01JMSXCS18Y0JYJRGSJWKEH35Y/bots/a818751b-6615-4cbc-90e4-e69ec52b91d3/webchat/v2/general",
@@ -25,6 +32,7 @@ export const tools=[
   },
   {
     "id": "tidio-3",
+    "personal": true,
     "name": "Tidio",
     "category": "Automação",
     "url": "https://www.tidio.com/panel/dashboard",
@@ -41,6 +49,7 @@ export const tools=[
   },
   {
     "id": "convergence-5",
+    "personal": true,
     "name": "Convergence",
     "category": "IA",
     "url": "https://proxy.convergence.ai/?_gl=1%2A1cwcbrh%2A_gcl_au%2AMTM5OTUxNzcwNC4xNzQyMDUxODg5%2A_ga%2AMTkwMDUxMDAxOS4xNzQyMDUxODg4%2A_ga_R7C5KYF0K8%2AMTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjEyNzg3MTI4MTA.%2A_ga_6CWK5JLJYC%2AMTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjE2OTkwNDY1NjA.",
@@ -49,6 +58,7 @@ export const tools=[
   },
   {
     "id": "deepseek-6",
+    "personal": true,
     "name": "DeepSeek",
     "category": "IA",
     "url": "https://chat.deepseek.com/",
@@ -57,6 +67,7 @@ export const tools=[
   },
   {
     "id": "blackbox-7",
+    "personal": true,
     "name": "Blackbox",
     "category": "IA",
     "url": "https://www.blackbox.ai/chat/8N5BN8V",
@@ -73,6 +84,7 @@ export const tools=[
   },
   {
     "id": "gemini-ia-9",
+    "personal": true,
     "name": "Gemini IA",
     "category": "IA",
     "url": "https://gemini.google.com/app",
@@ -81,6 +93,7 @@ export const tools=[
   },
   {
     "id": "copyw-ia-10",
+    "personal": true,
     "name": "Copyw IA",
     "category": "IA",
     "url": "https://app.copy.ai/teamspace/27810091/dashboard/new?tool=chat",
@@ -233,6 +246,7 @@ export const tools=[
   },
   {
     "id": "learningstudio-29",
+    "personal": true,
     "name": "learningstudio",
     "category": "IA",
     "url": "https://learningstudioai.com/?via=krav&gad_source=1",
@@ -345,6 +359,7 @@ export const tools=[
   },
   {
     "id": "facebook-ads-43",
+    "personal": true,
     "name": "Facebook Ads",
     "category": "Marketing",
     "url": "https://adsmanager.facebook.com/adsmanager/manage/campaigns?nav_source=fb4b&lsrc=lb&act=836166101606165",
@@ -721,6 +736,7 @@ export const tools=[
   },
   {
     "id": "supabase",
+    "personal": true,
     "name": "Supabase",
     "category": "Dev",
     "url": "https://supabase.com/dashboard",

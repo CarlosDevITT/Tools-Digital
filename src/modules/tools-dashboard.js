@@ -1,7 +1,7 @@
-import{getTools,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,monthlySaasTotals}from"./tools-cockpit.js?v=5.56.0";
-import{listToolChecklistRuns,listServiceOrders}from"../services/neon.js?v=5.56.0";
-import{esc}from"../lib/dom.js?v=5.56.0";
-import{moneyValue}from"../lib/format.js?v=5.56.0";
+import{getTools,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,monthlySaasTotals}from"./tools-cockpit.js?v=5.57.0";
+import{listToolChecklistRuns,listServiceOrders}from"../services/neon.js?v=5.57.0";
+import{esc}from"../lib/dom.js?v=5.57.0";
+import{moneyValue}from"../lib/format.js?v=5.57.0";
 const state={loaded:false,loading:false,runs:[],orders:[],updatedAt:null};
 const status={open:"Aberta",in_progress:"Em andamento",waiting:"Aguardando",done:"Concluída",delivered:"Entregue",cancelled:"Cancelada"};
 export async function refreshToolsDashboard(){if(state.loading)return state;state.loading=true;try{const [runs,orders]=await Promise.all([listToolChecklistRuns(),listServiceOrders()]);state.runs=runs;state.orders=orders;state.loaded=true;state.updatedAt=new Date();window.dispatchEvent(new CustomEvent("td:tools-dashboard-refreshed"));return state}finally{state.loading=false}}
