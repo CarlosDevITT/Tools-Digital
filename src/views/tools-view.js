@@ -1,9 +1,9 @@
 // Tela de Ferramentas (extraído do main.js).
-import{getTools}from"../modules/tools-cockpit.js?v=5.63.0";
-import{operationsHtml}from"../modules/tools-operations.js?v=5.63.0";
-import{toolsDashboardHtml}from"../modules/tools-dashboard.js?v=5.63.0";
-import{customToolsButton}from"../modules/tools-custom.js?v=5.63.0";
-import{esc}from"../lib/dom.js?v=5.63.0";
+import{getTools}from"../modules/tools-cockpit.js?v=5.64.0";
+import{operationsHtml}from"../modules/tools-operations.js?v=5.64.0";
+import{toolsDashboardHtml}from"../modules/tools-dashboard.js?v=5.64.0";
+import{customToolsButton}from"../modules/tools-custom.js?v=5.64.0";
+import{esc}from"../lib/dom.js?v=5.64.0";
 export function createToolsView(ctx){
 const {$,state,store,tools,toolCard,openTool,render,getCategory,setCategory,getView,replaceCloudFavorites,refreshSyncPendingFlag,workspaceView}=ctx;
 function toolsView(){const cats=["Todos","Favoritos","Recentes","Mais usados",...new Set(tools.map(t=>t.category))],list=filteredTools(""),used=Object.values(state.usage).reduce((a,b)=>a+b,0),top=[...tools].sort((a,b)=>(state.usage[b.id]||0)-(state.usage[a.id]||0))[0];return `${toolsDashboardHtml()}${workspaceView()}${operationsHtml()}<div class="tools-panel-head"><div class="hero"><span class="eyebrow">Biblioteca operacional</span><h1>Ferramentas</h1><p>Seu hub de ferramentas. Encontre rápido, favorite e acesse o que mais usa.</p>${customToolsButton()}</div><div class="tools-overview"><div><small>Biblioteca</small><strong>${tools.length}</strong><span>ferramentas</span></div><div><small>Favoritas</small><strong>${state.favorites.size}</strong><span>atalhos salvos</span></div><div><small>Uso total</small><strong>${used}</strong><span>acessos</span></div><div><small>Mais usada</small><strong class="metric-name">${esc(top?.name||"—")}</strong><span>${top?(state.usage[top.id]||0)+" acessos":"comece a usar"}</span></div></div></div><div class="tools-control-panel"><div class="tool-search-wrap"><span>⌕</span><input class="search" id="toolSearch" placeholder="Buscar ferramenta, categoria ou função..." autocomplete="off"><kbd>/</kbd></div><div class="filters tools-filter-row">${cats.map(c=>`<button class="chip ${c===getCategory()?"active":""}" data-cat="${c}">${c}</button>`).join("")}</div></div><div class="tool-result-head"><div><strong id="toolCount">${list.length}</strong><span> ferramentas encontradas</span></div><button id="clearToolFilters">Limpar filtros</button></div><div class="grid tools-grid" id="toolGrid">${list.map(toolCard).join("")}</div><div class="tools-empty" id="toolsEmpty" ${list.length?"hidden":""}><strong>Nenhuma ferramenta encontrada</strong><p>Tente outro termo ou limpe os filtros.</p><button class="primary" id="emptyClearTools">Limpar filtros</button></div>`}

@@ -28,7 +28,7 @@ credenciais, fluxo/diagramas, operações de IA (JEV) e utilitários
 - **PWA:** `manifest.json` + service worker (`sw.js`) com cache versionado e
   funcionamento offline.
 - **Dados:** o navegador fala direto com o **Neon** (Postgres) via Data API
-  REST + Neon Auth. A camada de dados fica em `src/services/neon.js`.
+  REST + Neon Auth. A camada de dados fica em `src/services/neon/` (por domínio), com `src/services/neon.js` como barrel de re-export.
 - **IA:** uma única função serverless (formato Vercel) em
   `api/ai/jev/decide.js`, que chama a OpenAI com a chave guardada só no
   servidor. O endpoint exige login (token de sessão do Neon Auth
@@ -57,7 +57,7 @@ src/
                       (Grid.js/Chart.js/Swiper/Tippy), dom, format
   modules/            Um módulo por domínio (financeiro, projetos, notas,
                       ferramentas, cofre, fluxo, IA, conversor etc.)
-  services/           neon.js (dados/auth) e jev.js (cliente da IA)
+  services/           neon.js (barrel) + neon/ (dados/auth por domínio) e jev.js (cliente da IA)
 api/
   _lib/security.js    Rate limit/headers/validação das funções
   ai/jev/decide.js    Função serverless de decisão do JEV
@@ -204,7 +204,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.63.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.64.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
