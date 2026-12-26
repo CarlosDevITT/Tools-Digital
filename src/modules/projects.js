@@ -1,4 +1,4 @@
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+import{esc}from"../lib/dom.js?v=5.50.0";
 const statusLabel={active:"Em desenvolvimento",paused:"Pausado",archived:"Arquivado",planning:"Planejamento",testing:"Testes",production:"Produção",done:"Concluído"};
 const statusIcon={active:"◌",paused:"Ⅱ",archived:"□",planning:"◇",testing:"⌁",production:"●",done:"✓"};
 const meta=p=>{const raw=p?.links&&typeof p.links==="object"&&!Array.isArray(p.links)?p.links.__project2:null;return raw||{}};

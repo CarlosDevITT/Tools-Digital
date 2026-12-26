@@ -1,6 +1,7 @@
-import{buildAgentDecisionState,buildAgentQuestions,requestJevDecision,enforceDecisionPolicy}from"../services/jev.js?v=5.49.0";
+import{buildAgentDecisionState,buildAgentQuestions,requestJevDecision,enforceDecisionPolicy}from"../services/jev.js?v=5.50.0";
+import{esc}from"../lib/dom.js?v=5.50.0";
+import{uid}from"../lib/format.js?v=5.50.0";
 const KEY="td:ai-ops:v1";
-const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const seed=()=>({mode:"assisted",decisionEngine:"jev",jev:{enabled:true,provider:"OpenAI",status:"adapter-ready",minConfidence:.78,reviewBelow:.78,budget:{monthlyUsd:5,spentUsd:0,calls:0,inputTokens:0,outputTokens:0,blocked:0}},agents:[
 {id:uid(),name:"Diamond IA",role:"Chefe dos Agentes",icon:"◆",status:"working",task:"Supervisionando JEV e toda a equipe",tools:["JEV","Orquestração","Aprovações","Agentes"],autonomy:"assisted",chief:true},{id:uid(),name:"JEV Router",role:"Motor de Decisão",icon:"J",status:"working",task:"Roteamento, prioridade e guardrails",tools:["Choice","Score","Noul"],autonomy:"assisted"},
 {id:uid(),name:"Orquestrador",role:"Gestor de Operações",icon:"◎",status:"working",task:"Coordenando o fluxo operacional",tools:["Projetos","Fluxos"],autonomy:"assisted"},
@@ -15,7 +16,6 @@ const load=store=>store?.get?.(KEY,null)||seed(),save=(store,data)=>store?.set?.
 const statusLabel={working:"Trabalhando",idle:"Disponível",approval:"Aguardando aprovação",blocked:"Bloqueado",error:"Erro"};
 const taskLabel={backlog:"Entrada",running:"Em execução",approval:"Aprovação",done:"Concluído"};
 const syncAgents=d=>{d.agents.forEach(a=>{if(a.chief){a.status="working";a.task="Supervisionando JEV e toda a equipe";return}const active=d.tasks.find(t=>t.agent===a.name&&["running","approval"].includes(t.status));if(active){a.status=active.status==="approval"?"approval":"working";a.task=active.status==="approval"?"Aguardando aprovação: "+active.title:active.title}else{a.status="idle";a.task="Disponível"}})};
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function office(a){return '<button class="ai-agent '+a.status+'" data-agent="'+a.id+'"><span class="ai-avatar">'+a.icon+'</span><i></i><strong>'+esc(a.name)+'</strong><small>'+esc(a.role)+'</small><em>'+statusLabel[a.status]+'</em><span class="ai-task">'+esc(a.task)+'</span></button>'}
 function render(root,d){
  syncAgents(d);
