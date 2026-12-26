@@ -2,7 +2,7 @@
 // Substituem as cópias locais de money/uid/monthKey/download dos módulos.
 
 // Valor em CENTAVOS -> BRL. Comportamento das cópias de
-// finance-enhancements/finance-fixed-bills: Number(v || 0) / 100.
+// finance.js (visão geral/contas fixas): Number(v || 0) / 100.
 // (A cópia do main.js era v/100 sem guarda: undefined/NaN virava "R$ NaN";
 // agora vira R$ 0,00.)
 export function money(cents) {
@@ -24,7 +24,7 @@ export function uid() {
 }
 
 // "YYYY-MM" a partir de timestamp/data. Sem valor, usa agora — comportamento
-// que já existia em finance-enhancements (a cópia do main.js gerava
+// que já existia na visão geral do financeiro (a cópia do main.js gerava
 // "NaN-NaN" para timestamp ausente).
 export function monthKey(timestamp) {
   const date = new Date(timestamp || Date.now());

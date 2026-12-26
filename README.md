@@ -79,7 +79,7 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.51.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.52.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
