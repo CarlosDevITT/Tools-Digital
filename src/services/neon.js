@@ -59,6 +59,24 @@ export function rememberCloudDeletion(table,id){
 export function forgetCloudDeletion(table,id){
  writeCloudDeletions(pendingCloudDeletions().filter(x=>!(x.table===table&&x.id===id)));
 }
+// Flag global de pendência (Lote sincronização de módulos): um módulo
+// NÃO apaga a pendência dos outros. Quem termina a própria escrita
+// chama refreshSyncPendingFlag(), que recalcula a partir das filas
+// (tombstones, AI Operations, Fluxos) em vez de gravar false direto.
+const MODULE_PENDING_KEYS=["td:ai-ops:pending","td:flows:pending"];
+export function syncPending(){
+ try{
+  if(pendingCloudDeletions().length)return true;
+  if(MODULE_PENDING_KEYS.some(k=>JSON.parse(localStorage.getItem(k)||"false")===true))return true;
+  return JSON.parse(localStorage.getItem("td:sync:pending")||"false")===true;
+ }catch{return false}
+}
+export function markSyncPending(){try{localStorage.setItem("td:sync:pending","true")}catch{}}
+export function refreshSyncPendingFlag(){
+ const pending=pendingCloudDeletions().length>0||MODULE_PENDING_KEYS.some(k=>{try{return JSON.parse(localStorage.getItem(k)||"false")===true}catch{return false}});
+ try{localStorage.setItem("td:sync:pending",JSON.stringify(pending))}catch{}
+ return pending;
+}
 async function flushCloudDeletions(owner,extra=[]){
  const queue=[...pendingCloudDeletions(),...(extra||[])];
  const seen=new Set(),done=[];
@@ -159,21 +177,24 @@ export async function saveProfile(input={}){
  const current=await neon.from("profiles").select("id").eq("auth_user_id",s.user.id).maybeSingle();if(current.error)throw current.error;
  const r=current.data?await neon.from("profiles").update(row).eq("auth_user_id",s.user.id).select("*").single():await neon.from("profiles").insert(row).select("*").single();if(r.error)throw r.error;return r.data
 }
-export async function listWorkspaces(){const s=await getSession();if(!s)return[];const r=await neon.from("workspaces").select("*").order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
+export async function listWorkspaces(){const s=await getSession();if(!s)return[];const r=await neon.from("workspaces").select("*").eq("owner_id",s.user.id).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveWorkspace(input={}){
  const s=await getSession();if(!s)throw new Error("Sessão necessária");const name=(input.name||"").trim();if(!name)throw new Error("Nome obrigatório");const slug=(input.slug||name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,64)||"workspace";
- const row={owner_id:s.user.id,name,slug};let r;if(input.id)r=await neon.from("workspaces").update(row).eq("id",input.id).select("*").single();else r=await neon.from("workspaces").insert(row).select("*").single();if(r.error)throw r.error;return r.data
+ const row={owner_id:s.user.id,name,slug};let r;if(input.id)r=await neon.from("workspaces").update(row).eq("id",input.id).eq("owner_id",s.user.id).select("*").single();else r=await neon.from("workspaces").insert(row).select("*").single();if(r.error)throw r.error;return r.data
 }
 export async function deleteWorkspace(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("workspaces").delete().eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
-export async function listCloudProjects(){const s=await getSession();if(!s)return[];const r=await neon.from("projects").select("*").order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
+export async function listCloudProjects(){const s=await getSession();if(!s)return[];const r=await neon.from("projects").select("*").eq("owner_id",s.user.id).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveCloudProject(input={}){
- const s=await getSession();if(!s)throw new Error("Sessão necessária");const projectLinks=Array.isArray(input.links)?input.links:(input.links&&typeof input.links==="object"?input.links:[]),row={owner_id:s.user.id,workspace_id:input.workspace_id||null,name:(input.name||"").trim(),description:(input.description||"").trim(),status:input.status||"active",links:projectLinks};if(!row.name)throw new Error("Nome obrigatório");const r=input.id?await neon.from("projects").update(row).eq("id",input.id).select("*").single():await neon.from("projects").insert(row).select("*").single();if(r.error)throw r.error;return r.data
+ const s=await getSession();if(!s)throw new Error("Sessão necessária");const projectLinks=Array.isArray(input.links)?input.links:(input.links&&typeof input.links==="object"?input.links:[]),row={owner_id:s.user.id,workspace_id:input.workspace_id||null,name:(input.name||"").trim(),description:(input.description||"").trim(),status:input.status||"active",links:projectLinks};if(!row.name)throw new Error("Nome obrigatório");const r=input.id?await neon.from("projects").update(row).eq("id",input.id).eq("owner_id",s.user.id).select("*").single():await neon.from("projects").insert(row).select("*").single();if(r.error)throw r.error;return r.data
 }
 export async function deleteCloudProject(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("projects").delete().eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
-export async function listActivity(){const s=await getSession();if(!s)return[];const r=await neon.from("activity_logs").select("*").order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data||[]}
+export async function listActivity(){const s=await getSession();if(!s)return[];const r=await neon.from("activity_logs").select("*").eq("owner_id",s.user.id).order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data||[]}
 export async function addActivity(module,action,label="",metadata={}){const s=await getSession();if(!s)return;const r=await neon.from("activity_logs").insert({owner_id:s.user.id,module,action,label,metadata});if(r.error)throw r.error}
+// Retry da atividade local (td:activity): upsert ignorando duplicatas
+// pelo id local, para a fila offline subir sem duplicar no Neon.
+export async function pushActivity(rows=[]){const s=await getSession();if(!s)return false;const clean=(rows||[]).filter(x=>validUuid(x?.id)).slice(0,100).map(x=>({id:x.id,owner_id:s.user.id,module:String(x.module||""),action:String(x.action||""),label:String(x.label||""),metadata:{},created_at:iso(x.at)}));for(let i=0;i<clean.length;i+=200){const r=await neon.from("activity_logs").upsert(clean.slice(i,i+200),{onConflict:"id",ignoreDuplicates:true});if(r.error)throw r.error}return true}
 
-export async function listFlows(){const s=await getSession();if(!s)return[];const r=await neon.from("flows").select("*").order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
+export async function listFlows(){const s=await getSession();if(!s)return[];const r=await neon.from("flows").select("*").eq("owner_id",s.user.id).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveFlowDocument(flow){
  const s=await getSession();if(!s?.user?.id)throw new Error("Sessão indisponível para sincronizar o fluxo");
  const row={owner_id:s.user.id,name:flow.name||"Sem título",document:{nodes:flow.nodes||[],edges:flow.edges||[]}};
@@ -242,15 +263,15 @@ export async function completeToolChecklistRun(runId){const pending=await neon.f
 export async function deleteToolChecklistTemplate(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_checklist_templates").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
 export async function saveToolQuickLink(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,tool_id:input.toolId||null,label:input.label?.trim()||"Link",url:input.url,type:["iso","driver","installer","other"].includes(input.type)?input.type:"other",updated_at:new Date().toISOString()};const r=await neon.from("tool_quick_links").upsert(row,{onConflict:"id"}).select("*").single();if(r.error)throw r.error;return r.data}
 
-export async function listVaultItems(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_items").select("id,ciphertext,iv,salt,kdf,kdf_iterations,created_at,updated_at").is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
+export async function listVaultItems(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_items").select("id,ciphertext,iv,salt,kdf,kdf_iterations,created_at,updated_at").eq("owner_id",s.user.id).is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveVaultItem(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,ciphertext:input.ciphertext,iv:input.iv,salt:input.salt,kdf:"PBKDF2-SHA256",kdf_iterations:input.iterations||310000,updated_at:new Date().toISOString()};const r=await neon.from("tool_vault_items").upsert(row,{onConflict:"id"}).select("id,updated_at").single();if(r.error)throw r.error;return r.data}
 export async function deleteVaultItem(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_vault_items").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
 export async function logVaultAccess(itemId,action){const s=await getSession();if(!s)return;const r=await neon.from("tool_vault_audit").insert({owner_id:s.user.id,vault_item_id:itemId||null,action:String(action||"access").slice(0,80)});if(r.error)console.warn("Vault audit:",r.error)}
-export async function listVaultAudit(limit=50){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_audit").select("id,vault_item_id,action,created_at").order("created_at",{ascending:false}).limit(limit);if(r.error)throw r.error;return r.data||[]}
-export async function listServiceOrders(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_service_orders").select("*,tool_service_order_items(*)").is("deleted_at",null).order("created_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
+export async function listVaultAudit(limit=50){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_audit").select("id,vault_item_id,action,created_at").eq("owner_id",s.user.id).order("created_at",{ascending:false}).limit(limit);if(r.error)throw r.error;return r.data||[]}
+export async function listServiceOrders(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_service_orders").select("*,tool_service_order_items(*)").eq("owner_id",s.user.id).is("deleted_at",null).order("created_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveServiceOrder(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId(),row={id,owner_id:s.user.id,customer_name:input.customerName?.trim()||"Cliente",customer_contact:input.customerContact?.trim()||null,equipment:input.equipment?.trim()||"",problem:input.problem||"",actions_performed:input.actionsPerformed||"",status:["open","in_progress","waiting","done","delivered","cancelled"].includes(input.status)?input.status:"open",notes:input.notes||"",updated_at:new Date().toISOString()};const r=await neon.from("tool_service_orders").upsert(row,{onConflict:"id"});if(r.error)throw r.error;const d=await neon.from("tool_service_order_items").delete().eq("service_order_id",id);if(d.error)throw d.error;const items=(input.items||[]).filter(x=>x.description?.trim()).map((x,position)=>({id:makeCloudId(),service_order_id:id,description:x.description.trim(),quantity:Number(x.quantity)||1,unit_price:Number(x.unitPrice)||0,position}));if(items.length){const ir=await neon.from("tool_service_order_items").insert(items);if(ir.error)throw ir.error}return id}
 export async function deleteServiceOrder(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_service_orders").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
-export async function listToolStacks(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_stacks").select("*,tool_stack_items(tool_id,position)").is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
+export async function listToolStacks(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_stacks").select("*,tool_stack_items(tool_id,position)").eq("owner_id",s.user.id).is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveToolStack(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId(),row={id,owner_id:s.user.id,name:input.name?.trim()||"Workspace",description:input.description||"",updated_at:new Date().toISOString()};const r=await neon.from("tool_stacks").upsert(row,{onConflict:"id"});if(r.error)throw r.error;const d=await neon.from("tool_stack_items").delete().eq("stack_id",id);if(d.error)throw d.error;const items=[...new Set(input.toolIds||[])].map((tool_id,position)=>({stack_id:id,tool_id,position}));if(items.length){const ir=await neon.from("tool_stack_items").insert(items);if(ir.error)throw ir.error}return id}
 export async function deleteToolStack(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_stacks").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
 

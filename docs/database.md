@@ -1,4 +1,4 @@
-# Banco de dados — mapa de sincronização (Lote 9)
+# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.61.0)
 
 O navegador fala direto com o Neon (Postgres) via Data API REST +
 Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
@@ -14,7 +14,16 @@ Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
 - **Fila pendente:** escrita que falha (offline/erro) marca
   `td:sync:pending`; ao voltar a conexão/login, o app **sobe o
   pendente antes de baixar** (`hydrateCloud`), para o pull não
-  sobrescrever edição local com a cópia antiga.
+  sobrescrever edição local com a cópia antiga. O flush é central
+  (`flushPendingModules` no `main.js`): notas, transações,
+  favoritos, uso, **settings/recentes, atividade local, AI
+  Operations (`td:ai-ops:pending`) e Fluxos (`td:flows:pending`)**
+  sobem na mesma fila — nenhum módulo depende de ser reaberto para
+  tentar de novo.
+- **Flag global recalculada:** módulo que termina a própria escrita
+  chama `refreshSyncPendingFlag()` (em `neon.js`), que recalcula
+  `td:sync:pending` a partir das filas; ninguém grava `false`
+  direto e apaga a pendência de outro módulo.
 - **Tombstones:** exclusão de nota/transação/fluxo entra na fila
   `td:sync:deletions` e é propagada no próximo push, mesmo se a
   exclusão aconteceu offline. Desfazer remove o tombstone.
@@ -43,9 +52,17 @@ Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
 | Projetos locais | `projects` (+ `workspaces`) | — | `td:github:repos` (cache GitHub, não é Neon) |
 | Financeiro | `transactions`, `finance_entities`, `finance_families`, `finance_members`, `finance_accounts`, `finance_invites`, `finance_goals` | `family_invite_accept` | `td:transactions`, `td:finance:scope`, `td:finance:member` |
 | Notas / Segundo Cérebro | `notes`, `note_links` | — | `td:notes` |
-| Fluxo Tools | `flows` | — | `td:flows:v2` (com `deletedIds` pendentes) |
+| Fluxo Tools | `flows` | — | `td:flows:v2` (com `deletedIds`), `td:flows:pending` |
 | AI Operations | `ai_agents`, `ai_tasks`, `ai_runs`, `ai_approvals`, `ai_activity_logs` | — (JEV é função serverless) | `td:ai-ops:v1`, `td:ai-ops:pending` |
 | Sync global | — | — | `td:sync:pending`, `td:sync:deletions`, `td:neon:migrated` |
+| Conversor de imagens / QR Code | — | — | — (processamento local, nada persiste) |
+
+Logout limpa todas as chaves locais acima (inclusive
+`td:flows:pending`) e trava o cofre (`lockVault`); cadastro de
+conta nova também limpa cache/filas do usuário anterior do
+aparelho. Leituras/escritas diretas filtram por `owner_id` além
+da RLS (catálogo global e financeiro familiar são as exceções
+intencionais).
 
 `finance_goals`, `ai_runs` e `ai_approvals` têm schema/RLS
 versionados mas ainda não têm tela que grave nelas (metas e
