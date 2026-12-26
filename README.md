@@ -47,6 +47,10 @@ manifest.json         Manifesto do PWA
 assets/               Imagens e ícones
 src/
   main.js             Orquestrador: estado global, rotas por view, render
+  views/              Telas extraídas do main.js (dashboard, ferramentas,
+                      configurações, notas, conta, admin, command palette,
+                      navegação/acesso e sincronização central), cada uma
+                      com contexto explícito, sem importar o main.js
   data/tools.js       Catálogo público (somente links genéricos)
   lib/                Utilidades centrais: alerts (SweetAlert2/Toastify),
                       forms (IMask/Tom Select/Flatpickr), data-ui
@@ -200,7 +204,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.62.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.63.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

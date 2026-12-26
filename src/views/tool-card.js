@@ -1,0 +1,10 @@
+// Card de ferramenta e abertura (extraído do main.js).
+import{findTool}from"../modules/tools-cockpit.js?v=5.63.0";
+import{esc}from"../lib/dom.js?v=5.63.0";
+import{saveSettings}from"../services/neon.js?v=5.63.0";
+export function createToolCard(ctx){
+const {state,store,queueCloudSync,toast}=ctx;
+function toolCard(t){const uses=state.usage[t.id]||0,fav=state.favorites.has(t.id),tags=(t.tags||[]).slice(0,3);return `<article class="card tool-card" data-open="${t.id}" tabindex="0" role="button" aria-label="Abrir ${esc(t.name)}"><div class="tool-card-top"><div class="tool-icon">${esc(t.icon)}</div><button class="fav ${fav?"on":""}" data-fav="${t.id}" aria-label="${fav?"Remover dos favoritos":"Adicionar aos favoritos"}">★</button></div><span class="tool-category">${esc(t.category)}</span><h3>${esc(t.name)}</h3><p>${esc(t.description)}</p>${(t.kind==="custom_link"||t.kind==="internal_system")?`<button class="tool-edit-btn" data-tool-edit="${t.id}" title="Editar ferramenta">Editar</button>`:""}${tags.length?`<div class="tool-tags">${tags.map(x=>`<span>#${esc(x.name||x.slug)}</span>`).join("")}</div>`:""}<div class="tool-quick-actions"><button data-tool-action="launch" data-tool-id="${t.id}" ${t.launchUrl?"":"disabled"}>Abrir App</button><button data-tool-action="login" data-tool-id="${t.id}" ${t.loginUrl?"":"disabled"}>Copiar Login</button><button data-tool-action="notes" data-tool-id="${t.id}">Ver Notas</button></div><div class="tool-card-foot"><small class="tool-usage">${uses?`${uses} ${uses===1?"acesso":"acessos"}`:"Novo"}</small><span class="tool-open">Abrir <b>↗</b></span></div></article>`}
+function openTool(id){const t=findTool(id);if(!t)return;state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,12);state.usage[id]=(state.usage[id]||0)+1;store.set("td:recent",state.recent);store.set("td:usage",state.usage);state.settings.recentTools=state.recent;store.set("td:settings",state.settings);if(state.session)saveSettings(state.settings).catch(()=>store.set("td:sync:pending",true));queueCloudSync();if(t.launchUrl||t.url)window.open(t.launchUrl||t.url,"_blank","noopener,noreferrer")}
+return {toolCard,openTool};
+}

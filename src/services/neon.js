@@ -79,7 +79,7 @@ export function refreshSyncPendingFlag(){
  return pending;
 }
 // ---------------------------------------------------------------------------
-// Fila offline de operações (v5.62.0): módulos direto-na-nuvem
+// Fila offline de operações (v5.63.0): módulos direto-na-nuvem
 // (stacks, checklists/SOP, conhecimento, ordens de serviço, cofre,
 // custom tools/links rápidos) não perdem a escrita sem conexão.
 // Cada operação é {id, table, type: upsert|update|delete, payload,

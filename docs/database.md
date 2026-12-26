@@ -1,4 +1,4 @@
-# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.62.0)
+# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.63.0)
 
 O navegador fala direto com o Neon (Postgres) via Data API REST +
 Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
@@ -24,7 +24,7 @@ Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
   chama `refreshSyncPendingFlag()` (em `neon.js`), que recalcula
   `td:sync:pending` a partir das filas; ninguém grava `false`
   direto e apaga a pendência de outro módulo.
-- **Fila offline de operações (`td:ops:queue`, v5.62.0):** os
+- **Fila offline de operações (`td:ops:queue`, v5.63.0):** os
   módulos direto-na-nuvem (stacks, checklists/SOP, conhecimento,
   ordens de serviço, cofre, custom tools e links rápidos) tentam
   gravar online; falhando por rede/offline, a escrita entra numa
