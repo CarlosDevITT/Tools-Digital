@@ -8,7 +8,7 @@
 --   2. admin_set_user_access não aceitava p_role nem devolvia jsonb,
 --      e admin_list_users/current_module_access não devolviam role —
 --      o código atual (src/services/neon.js, src/main.js) espera isso.
--- Idempotente. Depende de public."user" (Neon Auth),
+-- Idempotente. Depende de neon_auth."user" (Neon Auth),
 -- public.user_module_access e auth.user_id()/auth.jwt().
 
 CREATE TABLE IF NOT EXISTS public.user_module_access (
@@ -45,7 +45,7 @@ select u.id::uuid, u.email, u.name,
        coalesce(a.modules, '{}'),
        coalesce(a.active, true),
        u."createdAt"
-  from public."user" u
+  from neon_auth."user" u
   left join public.user_module_access a on a.user_id::text = u.id
  where public.is_admin()
  order by u."createdAt" desc
@@ -91,7 +91,7 @@ SET search_path TO 'public'
 AS $function$
 select jsonb_build_object(
   'postgres', true,
-  'auth', to_regclass('public.user') is not null,
+  'auth', to_regclass('neon_auth.user') is not null,
   'data_api', true
 )
 $function$;
