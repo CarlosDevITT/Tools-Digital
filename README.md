@@ -14,6 +14,17 @@ credenciais, fluxo/diagramas, operações de IA (JEV) e utilitários
   (cores, espaçamento, raios, layout); os temas black/light/navy
   só redefinem tokens. Container centralizado via `.view`
   (`.view--full` para telas full-bleed, ex.: Fluxo Tools).
+
+- **Bibliotecas de UI** (CDN jsDelivr, versão exata fixada, carregamento
+  preguiçoso — nada baixa no boot; tema via tokens do `styles.css`):
+  SweetAlert2 11.26.25 e Toastify 1.12.0 (`src/lib/alerts.js`, wrapper
+  único de diálogos/toasts), IMask 7.6.1, Tom Select 2.6.2 e
+  Flatpickr 4.6.13 (`src/lib/forms.js`: máscaras BRL/telefone/CPF-CNPJ/CEP,
+  select pesquisável, data dd/mm/aaaa), Grid.js 6.2.0, Chart.js 4.5.1,
+  Swiper 11.2.10 e Tippy.js 6.3.7 + Popper 2.11.8 (`src/lib/data-ui.js`:
+  tabela com busca/paginação, gráficos, carrossel e tooltips
+  `data-tippy-content`). Se a CDN falhar, diálogos caem para nativos e
+  os campos seguem como inputs/selects comuns.
 - **PWA:** `manifest.json` + service worker (`sw.js`) com cache versionado e
   funcionamento offline.
 - **Dados:** o navegador fala direto com o **Neon** (Postgres) via Data API
@@ -79,7 +90,7 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.52.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.53.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
