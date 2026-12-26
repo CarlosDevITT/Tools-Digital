@@ -1,4 +1,4 @@
-import {neon,getSession,validUuid,uuid,fetchAll,upsertRows,isPermanentSyncError} from "./client.js?v=5.65.0";
+import {neon,getSession,validUuid,uuid,fetchAll,upsertRows,isPermanentSyncError} from "./client.js?v=5.65.1";
 
 // ---------------------------------------------------------------------------
 // Sincronização (Lote 9): padrão único para todos os módulos.
@@ -43,7 +43,7 @@ export function refreshSyncPendingFlag(){
  return pending;
 }
 // ---------------------------------------------------------------------------
-// Fila offline de operações (v5.65.0): módulos direto-na-nuvem
+// Fila offline de operações (v5.65.1): módulos direto-na-nuvem
 // (stacks, checklists/SOP, conhecimento, ordens de serviço, cofre,
 // custom tools/links rápidos) não perdem a escrita sem conexão.
 // Cada operação é {id, table, type: upsert|update|delete, payload,
@@ -87,7 +87,7 @@ async function runOp(op){
   return;
  }
  let q;
- else if(op.type==="update")q=neon.from(op.table).update(op.payload);
+ if(op.type==="update")q=neon.from(op.table).update(op.payload);
  else q=op.payload?neon.from(op.table).update(op.payload):neon.from(op.table).delete();
  for(const [col,val] of Object.entries(op.filters||{}))q=q.eq(col,val);
  const r=await q;

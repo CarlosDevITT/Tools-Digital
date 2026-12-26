@@ -1,11 +1,11 @@
-import{dialog}from"../lib/alerts.js?v=5.65.0";
-import{getTools,getQuickLinks,getChecklists,getKnowledgeIndex,refreshToolCockpit}from"./tools-cockpit.js?v=5.65.0";
-import{saveToolQuickLink}from"../services/neon.js?v=5.65.0";
-import{checklistDialog}from"./tools-checklists.js?v=5.65.0";
-import{knowledgeDialog}from"./tools-knowledge.js?v=5.65.0";
-import{vaultDialog}from"./tools-vault.js?v=5.65.0";
-import{serviceOrdersDialog}from"./tools-service-orders.js?v=5.65.0";
-import{esc}from"../lib/dom.js?v=5.65.0";
+import{dialog}from"../lib/alerts.js?v=5.65.1";
+import{getTools,getQuickLinks,getChecklists,getKnowledgeIndex,refreshToolCockpit}from"./tools-cockpit.js?v=5.65.1";
+import{saveToolQuickLink}from"../services/neon.js?v=5.65.1";
+import{checklistDialog}from"./tools-checklists.js?v=5.65.1";
+import{knowledgeDialog}from"./tools-knowledge.js?v=5.65.1";
+import{vaultDialog}from"./tools-vault.js?v=5.65.1";
+import{serviceOrdersDialog}from"./tools-service-orders.js?v=5.65.1";
+import{esc}from"../lib/dom.js?v=5.65.1";
 const toolOptions=()=>'<option value="">Sem ferramenta</option>'+getTools().map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
 export function operationsHtml(){return `<section class="tools-ops"><div class="section-head"><div><h2>Central operacional</h2><span>Suporte, documentação e execução no mesmo módulo.</span></div></div><div class="ops-grid"><button class="ops-card" data-tools-op="kb"><b>Base de Conhecimento</b><span>${getKnowledgeIndex().length} entradas · Markdown e erros</span></button><button class="ops-card" data-tools-op="checklists"><b>Checklists / SOPs</b><span>${getChecklists().length} procedimentos</span></button><button class="ops-card" data-tools-op="links"><b>Links rápidos</b><span>${getQuickLinks().length} ISOs, drivers e instaladores</span></button><button class="ops-card" data-tools-op="vault"><b>Cofre</b><span>Criptografia local · nunca em cache</span></button><button class="ops-card" data-tools-op="os"><b>Ordens de Serviço</b><span>Atendimento técnico e impressão</span></button></div></section>`}
 async function linksDialog(notify){const r=await dialog({title:"Links rápidos",html:`<div class="ops-modal-list">${getQuickLinks().map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.label)}</b><small>${esc(x.type)}</small></a>`).join("")||"<p>Nenhum link salvo.</p>"}</div>`,showCancelButton:true,confirmButtonText:"Adicionar link",cancelButtonText:"Fechar",background:"#080808",color:"#fff"});if(r.isConfirmed){const n=await dialog({title:"Novo link rápido",html:`<div class="ops-form"><select id="opTool">${toolOptions()}</select><input id="opLabel" placeholder="Nome"><input id="opUrl" placeholder="https://..."><select id="opType"><option value="iso">ISO</option><option value="driver">Driver</option><option value="installer">Instalador</option><option value="other">Outro</option></select></div>`,showCancelButton:true,confirmButtonText:"Salvar",cancelButtonText:"Cancelar",background:"#080808",color:"#fff",preConfirm:()=>({toolId:document.querySelector("#opTool").value||null,label:document.querySelector("#opLabel").value,url:document.querySelector("#opUrl").value,type:document.querySelector("#opType").value})});if(n.isConfirmed){const saved=await saveToolQuickLink(n.value);await refreshToolCockpit();notify(saved?.queued?"Salvo para sincronizar quando voltar a conexão":"Link salvo")}}}

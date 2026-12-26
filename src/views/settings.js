@@ -1,7 +1,7 @@
 // Configurações (extraído do main.js).
-import{dialog,alertConfirm}from"../lib/alerts.js?v=5.65.0";
-import{esc,$}from"../lib/dom.js?v=5.65.0";
-import{saveSettings,markSyncPending,getInfrastructureStatus}from"../services/neon.js?v=5.65.0";
+import{dialog,alertConfirm}from"../lib/alerts.js?v=5.65.1";
+import{esc,$}from"../lib/dom.js?v=5.65.1";
+import{saveSettings,markSyncPending,getInfrastructureStatus}from"../services/neon.js?v=5.65.1";
 export function createSettings(ctx){
 const {state,store,toast,render,APP_VERSION,NAV_ITEMS,DEFAULT_NAV_ORDER,navOrder,applyNavOrder,adminUsersPanel,loadAdminUsers,editUserAccess,hydrateCloud,loadAccountData,logout,checkForUpdates,queueCloudSync,isMaster,navIcon,normalizeIds,getSwRegistration}=ctx;
 function fmtBytes(n){n=Number(n||0);if(!n)return"0 MB";return n>=1073741824?(n/1073741824).toFixed(2)+" GB":(n/1048576).toFixed(1)+" MB"}
