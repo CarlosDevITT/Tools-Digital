@@ -1,11 +1,11 @@
 // Conta, autenticação e workspaces (extraído do main.js).
-import{alertPrompt,alertError}from"../lib/alerts.js?v=5.64.2";
-import{esc,$}from"../lib/dom.js?v=5.64.2";
-import{clearToolCockpit}from"../modules/tools-cockpit.js?v=5.64.2";
-import{lockVault}from"../modules/tools-vault.js?v=5.64.2";
-import{clearSessionState,clearLocalUserData}from"../modules/session.js?v=5.64.2";
-import{project2Dialog}from"../modules/projects.js?v=5.64.2";
-import{getSession,signIn,signUp,signOut,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,listFlows,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,requestPasswordReset,getCurrentModuleAccess,syncPending}from"../services/neon.js?v=5.64.2";
+import{alertPrompt,alertError}from"../lib/alerts.js?v=5.65.0";
+import{esc,$}from"../lib/dom.js?v=5.65.0";
+import{clearToolCockpit}from"../modules/tools-cockpit.js?v=5.65.0";
+import{lockVault}from"../modules/tools-vault.js?v=5.65.0";
+import{clearSessionState,clearLocalUserData}from"../modules/session.js?v=5.65.0";
+import{project2Dialog}from"../modules/projects.js?v=5.65.0";
+import{getSession,signIn,signUp,signOut,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,listFlows,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,requestPasswordReset,getCurrentModuleAccess,syncPending}from"../services/neon.js?v=5.65.0";
 export function createAccount(ctx){
 const {state,store,toast,render,goTo,hydrateCloud,audit,MASTER_EMAIL,ACCESS_MODULES,loadAdminUsers,canAccess,resetFinance,setFinanceData,setView}=ctx;
 async function logout(){await signOut();lockVault();clearToolCockpit();clearLocalUserData(state);clearSessionState(state);resetFinance();setView("account");toast("Sessão encerrada");render()}
