@@ -62,19 +62,21 @@ Rodar manualmente no SQL Editor do Neon (produção), nesta ordem:
    das 38 tabelas que o código usa: colunas, índices, únicos dos
    upserts, RLS/policies e categorias do catálogo. Aditivo, não
    apaga dado.
-5. `migrations/finance-goals-rls.sql` — pendente do Lote 8;
+5. `migrations/finance-goals-rls.sql` — aplicada em 2026-12-26;
    redundante após o passo 4, mas idempotente.
-6. `migrations/deactivate-personal-catalog-links.sql` — pendente
-   da migração dos links pessoais.
+6. `migrations/deactivate-personal-catalog-links.sql` — aplicada
+   em 2026-12-26 (11 linhas globais desativadas).
+7. `migrations/access-rpcs.sql` — aplicada em 2026-12-26:
+   cria `is_admin()` (não existia) e alinha as 5 RPCs de acesso
+   ao contrato do código.
 
-## Pendente de conferência no Neon real
+## Conferência no Neon real (2026-12-26)
 
-As RPCs `current_module_access`, `admin_list_users`,
-`admin_set_user_access`, `app_infrastructure_status` e
-`family_invite_accept` são chamadas pelo app, mas a tabela de
-acesso por trás delas não aparece no código — a definição **não**
-foi inventada. O cabeçalho de `sync-schema.sql` traz a consulta
-`pg_get_functiondef` para extrair e versionar as definições.
-Também conferir depois de rodar: tabelas/colunas/policies/RLS
-(consultas no cabeçalho da migration) e eventuais NOTICEs de
-índice único aguardando deduplicação manual.
+Migrations 4–7 aplicadas e conferidas na produção: 34 tabelas
+públicas, 57 policies, 6 funções de acesso presentes
+(`is_admin`, `admin_list_users`, `admin_set_user_access`,
+`current_module_access`, `app_infrastructure_status`,
+`family_invite_accept`) e papéis master=1/user=2, todos ativos.
+Notas de tipo: `neon_auth."user".id` e
+`user_module_access.user_id` são uuid; `auth.user_id()` retorna
+texto (casts `user_id::text = auth.user_id()`).
