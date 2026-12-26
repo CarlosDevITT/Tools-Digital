@@ -1,5 +1,5 @@
-import { tools as fallbackTools } from "../data/tools.js?v=5.58.0";
-import { listToolCockpitSnapshot } from "../services/neon.js?v=5.58.0";
+import { tools as fallbackTools } from "../data/tools.js?v=5.59.0";
+import { listToolCockpitSnapshot } from "../services/neon.js?v=5.59.0";
 
 // Cache v4: a v3 podia guardar no dispositivo as entradas pessoais
 // antigas do seed; subir a versão descarta esse cache na abertura.
@@ -102,8 +102,10 @@ export async function refreshToolCockpit(options = {}) {
   if (!data) return toolCockpit;
   hydrateUser(data.userId);
   const full = forceFull || toolCockpit.userId !== data.userId;
-  const merge = (a, b) => { const m = new Map((a || []).map(x => [x.id, x])); for (const x of b || []) m.set(x.id, x); return [...m.values()]; };
-  const tools = full ? (data.tools || []).map(mapTool) : merge(toolCockpit.tools, (data.tools || []).map(mapTool));
+  // Incremental traz soft-deletes: linha com deleted_at sai do cache
+  // (exclusão em outro dispositivo propaga sem esperar o full sync).
+  const merge = (a, b) => { const m = new Map((a || []).map(x => [x.id, x])); for (const x of b || []) { if (x.deleted_at) m.delete(x.id); else m.set(x.id, x); } return [...m.values()]; };
+  const tools = full ? (data.tools || []).filter(x => !x.deleted_at).map(mapTool) : merge(toolCockpit.tools, (data.tools || []).map(x => x.deleted_at ? { id: x.id, deleted_at: x.deleted_at } : mapTool(x)));
   toolCockpit.tools = dedupeTools(tools, data.userId);
   toolCockpit.stacks = full ? (data.stacks || []) : merge(toolCockpit.stacks, data.stacks || []);
   toolCockpit.quickLinks = full ? (data.quickLinks || []) : merge(toolCockpit.quickLinks, data.quickLinks || []);

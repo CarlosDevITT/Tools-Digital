@@ -126,6 +126,21 @@ serverless `api/github/repos.js`:
 - Os projetos locais manuais (Neon) continuam na seção "Projetos
   locais" da mesma tela, com criar/editar/excluir.
 
+## Banco de dados e sincronização
+
+Mapa completo módulo → tabelas/RPCs → cache local, padrão de sync
+(fila pendente, tombstones de exclusão, soft-delete, paginação) e
+ordem das migrations: [`docs/database.md`](docs/database.md).
+
+Resumo da ordem no SQL Editor do Neon: `ai-operations.sql`,
+`finance-upgrade.sql`, `second-brain.sql` (se ainda não rodaram),
+depois **`sync-schema.sql`** (schema completo e idempotente das 38
+tabelas que o código usa, com RLS/policies), e por fim as pendentes
+`finance-goals-rls.sql` e `deactivate-personal-catalog-links.sql`.
+As RPCs de acesso/infra/convite familiar ainda precisam ser
+extraídas do Neon real para versionar (consulta pronta no cabeçalho
+de `sync-schema.sql`) — não foram inventadas no repo.
+
 ## Segurança
 
 - **JEV (`api/ai/jev/decide.js`):** exige `Authorization: Bearer` com o
@@ -144,10 +159,11 @@ serverless `api/github/repos.js`:
   acesso total. O reconhecimento do master por e-mail no frontend é só
   controle de interface — a proteção real é RLS/RPC no Neon, e remover
   o e-mail exige antes garantir a role master no banco.
-- **RLS:** `migrations/finance-goals-rls.sql` habilita row level
-  security em `finance_goals` (isolamento por dono). Precisa ser rodada
-  manualmente no SQL Editor do Neon; o cabeçalho do arquivo traz as
-  consultas de conferência.
+- **RLS:** `migrations/sync-schema.sql` habilita row level security
+  e recria as policies de todas as tabelas do app (isolamento por
+  dono; catálogo global só leitura para logados; financeiro familiar
+  lê por vínculo). Precisa ser rodada manualmente no SQL Editor do
+  Neon — ver `docs/database.md`.
 - **Catálogo público (`src/data/tools.js`):** só links genéricos —
   tudo ali é público no repo. Links de conta/workspace pessoal vivem
   nas ferramentas customizadas da conta no Neon, nunca no seed.
@@ -184,7 +200,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.58.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.59.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
