@@ -1,0 +1,96 @@
+# Tools Digital
+
+Workspace operacional da **States Softwares**: um PWA pessoal/empresarial que
+reúne, num painel só, catálogo de ferramentas, projetos, financeiro
+(pessoal/familiar/empresarial), notas ("Segundo Cérebro"), cofre de
+credenciais, fluxo/diagramas, operações de IA (JEV) e utilitários
+(QR Code e conversor de imagens).
+
+## Stack
+
+- **Frontend:** HTML, CSS e JavaScript puro (vanilla), sem framework e sem
+  bundler. ES modules carregados direto pelo navegador.
+- **PWA:** `manifest.json` + service worker (`sw.js`) com cache versionado e
+  funcionamento offline.
+- **Dados:** o navegador fala direto com o **Neon** (Postgres) via Data API
+  REST + Neon Auth. A camada de dados fica em `src/services/neon.js`.
+- **IA:** uma única função serverless (formato Vercel) em
+  `api/ai/jev/decide.js`, que chama a OpenAI com a chave guardada só no
+  servidor. O cliente (`src/services/jev.js`) aplica a política de aprovação
+  humana para decisões de baixa confiança ou alto impacto.
+
+## Estrutura
+
+```text
+index.html            Casca do app (sidebar, topbar, command palette)
+styles.css            Estilos globais
+sw.js                 Service worker (precache + cache em tempo de execução)
+manifest.json         Manifesto do PWA
+404.html              Página de erro
+assets/               Imagens e ícones
+src/
+  main.js             Orquestrador: estado global, rotas por view, render
+  data/tools.js       Catálogo legado de ferramentas
+  modules/            Um módulo por domínio (financeiro, projetos, notas,
+                      ferramentas, cofre, fluxo, IA, conversor etc.)
+  services/           neon.js (dados/auth) e jev.js (cliente da IA)
+api/ai/jev/           Função serverless de decisão do JEV
+migrations/           Migrations SQL do banco Neon
+scripts/              Scripts utilitários (ex.: seed do catálogo)
+docs/                 Documentação dos módulos
+tests/                Testes com o runner nativo do Node (node:test)
+```
+
+## Como rodar localmente
+
+O frontend é estático: basta servir a pasta raiz com qualquer servidor
+estático. Exemplo com Python:
+
+```bash
+python3 -m http.server 8000
+```
+
+Depois abra `http://localhost:8000` no navegador.
+
+Observações:
+
+- Login, dados e sincronização dependem do Neon (Data API + Auth), então o
+  app precisa de internet para essas partes.
+- A função `api/ai/jev/decide.js` é serverless e **não** roda num servidor
+  estático simples; ela só funciona no ambiente de hospedagem que suporta
+  funções (ex.: Vercel). Sem ela, o JEV usa o fallback local de segurança.
+- O seed do catálogo (`scripts/seed-tools.mjs`) roda com Node e usa a
+  variável `DATABASE_URL`.
+
+## Variáveis de ambiente
+
+Só os nomes — valores reais nunca vão para o repositório. Veja
+`.env.example`:
+
+| Variável           | Onde é usada                                  |
+| ------------------ | --------------------------------------------- |
+| `DATABASE_URL`     | Script de seed do catálogo                    |
+| `OPENAI_API_KEY`   | Função serverless do JEV (somente servidor)   |
+| `OPENAI_JEV_MODEL` | Modelo usado pelo JEV (opcional)              |
+
+## Versionamento e publicação
+
+O cache do PWA é controlado por uma **versão única** (hoje `5.49.0`). Ao
+publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
+sempre com o mesmo número:
+
+1. Todas as queries `?v=x.y.z` dos imports e assets (`index.html`, `sw.js` e
+   `src/**/*.js`) — nenhuma pode ficar com versão diferente, senão o
+   navegador carrega o mesmo módulo em duas instâncias com caches separados.
+2. A constante `VERSION` no topo do `sw.js` (define os nomes dos caches).
+3. A constante `APP_VERSION` em `src/main.js`.
+4. A lista de precache (`CORE`) do `sw.js` precisa bater com os arquivos e
+   imports reais: todo arquivo referenciado tem que existir, e todo módulo
+   importado deve estar no precache para o offline funcionar.
+
+## Regra de trabalho neste repositório
+
+As alterações são feitas **sempre direto na branch `main`**, sem branches de
+feature nem pull requests. Por isso, confira bem o que está sendo commitado:
+nada de `.env`, segredos ou arquivos temporários (o `.gitignore` já cobre os
+casos comuns).

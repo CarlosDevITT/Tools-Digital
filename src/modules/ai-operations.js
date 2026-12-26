@@ -1,4 +1,4 @@
-import{buildAgentDecisionState,buildAgentQuestions,requestJevDecision,enforceDecisionPolicy}from"../services/jev.js?v=5.47.0";
+import{buildAgentDecisionState,buildAgentQuestions,requestJevDecision,enforceDecisionPolicy}from"../services/jev.js?v=5.49.0";
 const KEY="td:ai-ops:v1";
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const seed=()=>({mode:"assisted",decisionEngine:"jev",jev:{enabled:true,provider:"OpenAI",status:"adapter-ready",minConfidence:.78,reviewBelow:.78,budget:{monthlyUsd:5,spentUsd:0,calls:0,inputTokens:0,outputTokens:0,blocked:0}},agents:[
