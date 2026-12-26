@@ -1,7 +1,7 @@
 // Command palette (extraído do main.js).
-import{localToolSearch,getKnowledgeIndex,getQuickLinks,getChecklists}from"../modules/tools-cockpit.js?v=5.66.0";
-import{openKnowledgeEntry}from"../modules/tools-knowledge.js?v=5.66.0";
-import{esc,$}from"../lib/dom.js?v=5.66.0";
+import{localToolSearch,getKnowledgeIndex,getQuickLinks,getChecklists}from"../modules/tools-cockpit.js?v=5.67.0";
+import{openKnowledgeEntry}from"../modules/tools-knowledge.js?v=5.67.0";
+import{esc,$}from"../lib/dom.js?v=5.67.0";
 export function createCommandPalette(ctx){
 const {state,toast,goTo,openTool,canAccess}=ctx;
 const overlay=$("#commandOverlay"),input=$("#commandInput"),results=$("#commandResults"),modules=[["dashboard","Início","Workspace"],["tools","Ferramentas","Módulo"],["projects","Projetos","Módulo"],["flow","Fluxo Tools","Módulo"],["qrcode","QR Code","Módulo"],["converter","Conversor de imagens","Módulo"],["notes","Notas","Módulo"],["finance","Financeiro","Módulo"],["account","Minha conta","Módulo"]];let commandIndex=0,commandItems=[];

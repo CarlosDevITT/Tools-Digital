@@ -703,3 +703,37 @@ body.swal2-shown{touch-action:auto!important}
 .dash-section-head button:hover{color:var(--text)}
 @media(max-width:900px){.dash-grid,.dash-grid-finance{grid-template-columns:1fr}.dash-actions{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.dash-hero{padding:20px}.dash-hero h1{font-size:32px}.dash-search{display:none}.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-kpi{padding:13px}.dash-kpi strong{font-size:19px}.dash-fin-numbers{grid-template-columns:1fr 1fr}.dash-chart{height:180px}}
+
+/* Projetos: card profissional + logo + notas + CRUD (v5.67.0) */
+.proj-head-actions{display:flex;gap:10px;flex-wrap:wrap}
+.proj-card{transition:border-color .16s,transform .16s,box-shadow .16s}
+.proj-card:hover{border-color:color-mix(in srgb,var(--accent) 38%,var(--line));transform:translateY(-2px);box-shadow:0 14px 34px var(--shadow)}
+.proj-card-head{align-items:flex-start;flex-wrap:nowrap}
+.proj-card-title{flex:1;min-width:0}
+.proj-card-title h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-card-title small{display:block;color:var(--muted);font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.proj-logo{width:46px;height:46px;flex:0 0 auto;border-radius:13px;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center;overflow:hidden}
+.proj-logo img{width:100%;height:100%;object-fit:contain;display:block}
+.proj-logo--initials{font-weight:800;font-size:16px;letter-spacing:.02em;color:#fff;background:linear-gradient(145deg,hsl(var(--proj-hue,220) 62% 42%),hsl(calc(var(--proj-hue,220) + 42) 62% 30%));border-color:transparent}
+.proj-logo--lg{width:76px;height:76px;border-radius:18px;font-size:26px}
+.proj-badges{display:flex;flex-wrap:wrap;gap:6px}
+.proj-badge--status{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.proj-notes{margin:0;color:var(--muted);font-size:12px;line-height:1.55;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-md);padding:9px 11px;white-space:pre-line;word-break:break-word}
+.proj-notes span{display:block;color:var(--text);font-size:11px;font-weight:700;margin-bottom:3px}
+.proj-btn--customize{margin-left:auto}
+.proj-card-actions{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+.proj-section-count{color:var(--muted);font-size:13px;font-weight:500}
+.proj-local-search{width:100%;margin-bottom:var(--space-4)}
+.proj-form-repo{margin:0;color:var(--muted);font-size:13px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-md);padding:10px 12px}
+.proj-logo-field{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.proj-logo-controls{flex:1;min-width:240px;display:grid;gap:10px}
+.proj-logo-controls label{display:grid;gap:6px}
+.proj-logo-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.proj-upload{cursor:pointer;display:inline-flex;align-items:center}
+.proj-notes-input{min-height:110px}
+@media(max-width:760px){
+  .proj-head-actions{width:100%}
+  .proj-head-actions .btn{flex:1}
+  .proj-btn--customize{margin-left:0}
+  .proj-logo{width:42px;height:42px}
+}

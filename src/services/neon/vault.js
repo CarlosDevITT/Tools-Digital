@@ -1,5 +1,5 @@
-import {neon,getSession,makeCloudId} from "./client.js?v=5.66.0";
-import {writeOrQueue,softDeleteOp} from "./sync-queue.js?v=5.66.0";
+import {neon,getSession,makeCloudId} from "./client.js?v=5.67.0";
+import {writeOrQueue,softDeleteOp} from "./sync-queue.js?v=5.67.0";
 
 export async function listVaultItems(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_items").select("id,ciphertext,iv,salt,kdf,kdf_iterations,created_at,updated_at").eq("owner_id",s.user.id).is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveVaultItem(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,ciphertext:input.ciphertext,iv:input.iv,salt:input.salt,kdf:"PBKDF2-SHA256",kdf_iterations:input.iterations||310000,updated_at:new Date().toISOString()};const {queued}=await writeOrQueue([{table:"tool_vault_items",type:"upsert",payload:row,onConflict:"id"}]);return{id:row.id,updated_at:row.updated_at,queued}}

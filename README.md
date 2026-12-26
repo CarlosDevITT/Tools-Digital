@@ -118,6 +118,15 @@ linguagem, recentes em carrossel e card com homepage, topics, licença,
 branch padrão, tamanho, links de issues/PRs e copiar clone HTTPS/SSH.
 Favoritos fixados (📌) ficam só no navegador
 (`localStorage td:github:pins`, apagados no logout) e sempre no topo.
+CRUD completo na mesma tela: **＋ Novo projeto** (topo e seção "Meus
+projetos"), editar/excluir no card (com confirmação) e **🎨
+Personalizar** em cada repositório, que cria/vincula um projeto local
+no Neon (`links.__project2.repo` = `owner/repo`, sem duplicar em
+edições futuras). Cada projeto aceita **logo** (URL https ou upload
+reduzido no navegador para no máximo 256px) e **notas** próprias,
+salvas em `links.__project2.logo`/`notes`; sem logo, o card mostra
+avatar com iniciais. A busca de projetos (GitHub e locais) inclui as
+notas.
 Os dados vêm da função serverless `api/github/repos.js`:
 
 - **Sem `GITHUB_TOKEN`:** só repositórios públicos.
@@ -211,7 +220,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.66.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.67.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
