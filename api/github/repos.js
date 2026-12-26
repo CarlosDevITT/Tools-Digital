@@ -14,8 +14,13 @@ import { rateLimit, sameOrigin, securityHeaders } from "../_lib/security.js";
 const OWNER = "CarlosDevITT";
 
 function lean(repo) {
+  // Só campos públicos do repo (nada de dono/permissões/URLs internas).
+  const license = repo.license?.spdx_id && repo.license.spdx_id !== "NOASSERTION"
+    ? repo.license.spdx_id
+    : repo.license?.name || "";
   return {
     name: repo.name || "",
+    fullName: repo.full_name || "",
     description: repo.description || "",
     language: repo.language || "",
     private: !!repo.private,
@@ -23,11 +28,18 @@ function lean(repo) {
     fork: !!repo.fork,
     stars: repo.stargazers_count || 0,
     forks: repo.forks_count || 0,
+    watchers: repo.watchers_count || 0,
     openIssues: repo.open_issues_count || 0,
+    size: repo.size || 0, // KB
+    license,
     updatedAt: repo.updated_at || "",
+    pushedAt: repo.pushed_at || "",
+    createdAt: repo.created_at || "",
     htmlUrl: repo.html_url || "",
     homepage: repo.homepage || "",
     defaultBranch: repo.default_branch || "",
+    cloneUrl: repo.clone_url || "",
+    sshUrl: repo.ssh_url || "",
     topics: Array.isArray(repo.topics) ? repo.topics : [],
   };
 }

@@ -1,4 +1,4 @@
-import{esc}from"../lib/dom.js?v=5.65.1";
+import{esc}from"../lib/dom.js?v=5.66.0";
 
 export async function restoreSession({getSession,loadAccountData,hydrateCloud,state}) {
   const session=await getSession();
@@ -19,7 +19,7 @@ export function paintProfileAvatar(state){const button=document.querySelector("#
 
 // Chaves locais com dados do usuário: removidas no logout para não
 // vazar notas/financeiro/atividade no próximo uso do dispositivo.
-const SENSITIVE_LOCAL_KEYS=["td:notes","td:transactions","td:activity","td:favorites","td:recent","td:usage","td:finance:member","td:finance:scope","td:flows:v2","td:flow:v1","td:ai-ops:v1","td:ai-ops:pending","td:flows:pending","td:infra","td:sync:pending","td:sync:deletions","td:sync:last-error-sig","td:ops:queue","td:onboarding:family","td:neon:migrated","td:github:repos"];
+const SENSITIVE_LOCAL_KEYS=["td:notes","td:transactions","td:activity","td:favorites","td:recent","td:usage","td:finance:member","td:finance:scope","td:flows:v2","td:flow:v1","td:ai-ops:v1","td:ai-ops:pending","td:flows:pending","td:infra","td:sync:pending","td:sync:deletions","td:sync:last-error-sig","td:ops:queue","td:onboarding:family","td:neon:migrated","td:github:repos","td:github:pins"];
 const SENSITIVE_LOCAL_PREFIXES=["td:tools:cockpit:v3:","td:tools:cockpit:v4:","td:personal-tools-migration:"];
 // Preferências não sensíveis preservadas dentro de td:settings
 // (activeWorkspace sai: é vínculo com a conta que deslogou).
