@@ -35,11 +35,59 @@ export async function fetchAll(makeQuery){
   if(!r.data||r.data.length<PAGE_SIZE)return rows;
  }
 }
-export async function upsertRows(table,rows){
+// Erro permanente de schema/validação: repetir não resolve. Usado
+// para não travar hydrate/flush nem repetir toast a cada boot.
+export function isPermanentSyncError(e){
+ const code=String(e?.code||"");
+ if(["22P02","23502","23503","23505","23514","42501","42703","428C9","42P01","PGRST200","PGRST204"].includes(code))return true;
+ return [400,404,409,422].includes(Number(e?.status));
+}
+const stripId=row=>{const{id,...rest}=row||{};return rest};
+// Banco real diverge do schema versionado em algumas tabelas: id
+// identity GENERATED ALWAYS rejeita valor explícito (428C9). Retry:
+// sem id no payload. Com onConflict natural, upsert direto; com
+// onConflict=id, update pela PK e insert sem id se não existir
+// (o banco gera o id; o próximo pull reconcilia o id local).
+async function upsertBatch(table,rows,onConflict,ignoreDuplicates){
+ const r=await neon.from(table).upsert(rows,{onConflict,ignoreDuplicates:!!ignoreDuplicates});
+ if(!r.error)return;
+ if(String(r.error.code||"")!=="428C9")throw r.error;
+ console.warn("Upsert sem id (identity GENERATED ALWAYS):",table);
+ if(onConflict!=="id"){
+  const retry=await neon.from(table).upsert(rows.map(stripId),{onConflict,ignoreDuplicates:!!ignoreDuplicates});
+  if(retry.error)throw retry.error;
+  return;
+ }
+ for(const row of rows){
+  if(row?.id!=null){
+   const u=await neon.from(table).update(stripId(row)).eq("id",row.id).select("id");
+   if(u.error&&String(u.error.code||"")!=="22P02")throw u.error;
+   if(!u.error&&u.data?.length)continue;
+  }
+  const ins=await neon.from(table).insert(stripId(row));
+  if(ins.error&&!(ignoreDuplicates&&String(ins.error.code||"")==="23505"))throw ins.error;
+ }
+}
+export async function upsertRows(table,rows,{onConflict="id",ignoreDuplicates=false}={}){
  // Upsert em lote pela PK (id): sem o select+insert/update linha a
  // linha de antes, que era lento e tinha corrida entre dispositivos.
- for(let i=0;i<rows.length;i+=200){
-  const r=await neon.from(table).upsert(rows.slice(i,i+200),{onConflict:"id"});
+ for(let i=0;i<rows.length;i+=200)await upsertBatch(table,rows.slice(i,i+200),onConflict,ignoreDuplicates);
+}
+// Logs (activity_logs/ai_activity_logs): id local não pode ir para
+// tabela identity e, sem ele, o upsert ignoreDuplicates perde a
+// chave de dedupe — então dedupe pela chave natural recente.
+export async function insertLogRows(table,rows,dedupeCols){
+ if(!rows.length)return;
+ try{await upsertRows(table,rows,{onConflict:"id",ignoreDuplicates:true});return}
+ catch(e){if(String(e?.code||"")!=="428C9")throw e}
+ const cols=[...new Set([...dedupeCols,"created_at"])];
+ const cur=await neon.from(table).select(cols.join(",")).order("created_at",{ascending:false}).limit(500);
+ if(cur.error)throw cur.error;
+ const key=r=>cols.map(c=>String(r?.[c]??"")).join("|");
+ const seen=new Set((cur.data||[]).map(key));
+ const fresh=rows.map(stripId).filter(r=>!seen.has(key(r)));
+ for(let i=0;i<fresh.length;i+=200){
+  const r=await neon.from(table).insert(fresh.slice(i,i+200));
   if(r.error)throw r.error;
  }
 }

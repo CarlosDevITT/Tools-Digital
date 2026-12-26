@@ -1,4 +1,4 @@
-import {neon,getSession,iso,validUuid,uuid,fetchAll} from "./client.js?v=5.64.1";
+import {neon,getSession,iso,validUuid,uuid,fetchAll,upsertRows,insertLogRows} from "./client.js?v=5.64.2";
 
 // ---------------------------------------------------------------------------
 // AI Operations <-> tabelas ai_* (antes o módulo era só localStorage e
@@ -31,18 +31,18 @@ export async function loadAiOperations(){
 export async function saveAiOperations(data){
  const s=await getSession();if(!s)throw new Error("Sessão necessária");const owner=s.user.id;
  const agentRows=(data.agents||[]).map(a=>aiAgentRow(a,owner,a.chief?{mode:data.mode||"assisted",decisionEngine:data.decisionEngine||"jev",jev:data.jev||null}:{}));
- for(let i=0;i<agentRows.length;i+=200){const r=await neon.from("ai_agents").upsert(agentRows.slice(i,i+200),{onConflict:"id"});if(r.error)throw r.error}
+ await upsertRows("ai_agents",agentRows);
  // Agente removido localmente vira soft-delete (não some sem rastro).
  const keep=new Set(agentRows.map(a=>a.id));
  const current=await fetchAll(()=>neon.from("ai_agents").select("id").is("deleted_at",null).order("id"));
  for(const row of current)if(!keep.has(row.id)){const r=await neon.from("ai_agents").update({active:false,deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).eq("owner_id",owner);if(r.error)throw r.error}
  const byName=new Map(agentRows.map(a=>[a.name,a.id]));
  const taskRows=(data.tasks||[]).map(x=>({id:validUuid(x.id)?x.id:uuid(),owner_id:owner,title:x.title||"Tarefa",description:x.description||"",assigned_agent_id:byName.get(x.agent)||null,status:["backlog","running","approval","done","blocked","failed"].includes(x.status)?x.status:"backlog",priority:["low","normal","high","critical"].includes(x.priority)?x.priority:"normal",input:{project:x.project||"",agent:x.agent||"",decision:x.decision||null},output:{},deleted_at:null,updated_at:new Date().toISOString(),completed_at:x.status==="done"?new Date().toISOString():null}));
- for(let i=0;i<taskRows.length;i+=200){const r=await neon.from("ai_tasks").upsert(taskRows.slice(i,i+200),{onConflict:"id"});if(r.error)throw r.error}
+ await upsertRows("ai_tasks",taskRows);
  const keepTasks=new Set(taskRows.map(x=>x.id));
  const currentTasks=await fetchAll(()=>neon.from("ai_tasks").select("id").is("deleted_at",null).order("id"));
  for(const row of currentTasks)if(!keepTasks.has(row.id)){const r=await neon.from("ai_tasks").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",row.id).eq("owner_id",owner);if(r.error)throw r.error}
  const activityRows=(data.activity||[]).slice(0,100).map(x=>({id:validUuid(x.id)?x.id:uuid(),owner_id:owner,event_type:x.kind||"system",message:x.text||"",metadata:{kind:x.kind||"system"},created_at:iso(x.at)}));
- for(let i=0;i<activityRows.length;i+=200){const r=await neon.from("ai_activity_logs").upsert(activityRows.slice(i,i+200),{onConflict:"id",ignoreDuplicates:true});if(r.error)throw r.error}
+ await insertLogRows("ai_activity_logs",activityRows,["owner_id","event_type","message"]);
  return{agents:agentRows.map(a=>a.id),tasks:taskRows.map(x=>x.id)};
 }

@@ -1,4 +1,4 @@
-import {neon,getSession,validUuid,uuid,fetchAll} from "./client.js?v=5.64.1";
+import {neon,getSession,validUuid,uuid,fetchAll,upsertRows,isPermanentSyncError} from "./client.js?v=5.64.2";
 
 // ---------------------------------------------------------------------------
 // Sincronização (Lote 9): padrão único para todos os módulos.
@@ -43,7 +43,7 @@ export function refreshSyncPendingFlag(){
  return pending;
 }
 // ---------------------------------------------------------------------------
-// Fila offline de operações (v5.64.1): módulos direto-na-nuvem
+// Fila offline de operações (v5.64.2): módulos direto-na-nuvem
 // (stacks, checklists/SOP, conhecimento, ordens de serviço, cofre,
 // custom tools/links rápidos) não perdem a escrita sem conexão.
 // Cada operação é {id, table, type: upsert|update|delete, payload,
@@ -77,14 +77,16 @@ export function isNetworkError(e){
  const msg=String(e?.message||e||"");
  return e instanceof TypeError||/failed to fetch|load failed|network|timeout|timed out|abort|econnreset|socket/i.test(msg);
 }
-function isPermanentError(e){
- const code=String(e?.code||"");
- if(["22P02","23502","23503","23505","23514","42501","42P01","42703","PGRST200","PGRST204"].includes(code))return true;
- return [400,404,409,422].includes(Number(e?.status));
-}
+// 428C9/42703 incluídos: após o retry sem id do upsertRows, se ainda
+// falhar é permanente — descarta a operação em vez de travar a fila.
+const isPermanentError=isPermanentSyncError;
 async function runOp(op){
+ if(op.type==="upsert"){
+  const rows=Array.isArray(op.payload)?op.payload:[op.payload];
+  await upsertRows(op.table,rows,{onConflict:op.onConflict||"id"});
+  return;
+ }
  let q;
- if(op.type==="upsert")q=neon.from(op.table).upsert(op.payload,{onConflict:op.onConflict||"id"});
  else if(op.type==="update")q=neon.from(op.table).update(op.payload);
  else q=op.payload?neon.from(op.table).update(op.payload):neon.from(op.table).delete();
  for(const [col,val] of Object.entries(op.filters||{}))q=q.eq(col,val);

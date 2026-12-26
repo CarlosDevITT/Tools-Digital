@@ -1,4 +1,4 @@
-# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.64.1)
+# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.64.2)
 
 O navegador fala direto com o Neon (Postgres) via Data API REST +
 Neon Auth. Toda a camada de dados vive em `src/services/neon/` (por domínio: client, sync-queue, sync, finance, notes, account, projects-flows, activity, tools, vault, ai), re-exportada pelo barrel `src/services/neon.js`:
@@ -24,7 +24,7 @@ Neon Auth. Toda a camada de dados vive em `src/services/neon/` (por domínio: cl
   chama `refreshSyncPendingFlag()` (em `neon/sync-queue.js`), que recalcula
   `td:sync:pending` a partir das filas; ninguém grava `false`
   direto e apaga a pendência de outro módulo.
-- **Fila offline de operações (`td:ops:queue`, v5.64.1):** os
+- **Fila offline de operações (`td:ops:queue`, v5.64.2):** os
   módulos direto-na-nuvem (stacks, checklists/SOP, conhecimento,
   ordens de serviço, cofre, custom tools e links rápidos) tentam
   gravar online; falhando por rede/offline, a escrita entra numa
@@ -104,6 +104,17 @@ Rodar manualmente no SQL Editor do Neon (produção), nesta ordem:
 7. `migrations/access-rpcs.sql` — aplicada em 2026-12-26:
    cria `is_admin()` (não existia) e alinha as 5 RPCs de acesso
    ao contrato do código.
+8. `migrations/checklist-runs-created-at.sql` — **pendente**:
+   o banco real tem `tool_checklist_runs` sem `created_at`
+   (42703 em 2026-12-26; o código já ordena por `updated_at`).
+   Idempotente, com backfill a partir de `updated_at`.
+
+Divergência conhecida do banco real: alguma(s) tabela(s) de log
+têm `id` identity GENERATED ALWAYS (428C9 ao mandar id local).
+O cliente (`src/services/neon/client.js`) trata com retry sem id
+— chave natural no upsert, update-then-insert na PK e dedupe por
+chave natural nos logs — e erro permanente de sync não bloqueia
+hydrate nem repete toast a cada boot.
 
 ## Conferência no Neon real (2026-12-26)
 

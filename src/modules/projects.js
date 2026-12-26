@@ -17,10 +17,10 @@
 // Saiu da UI antiga: KPIs, progresso/roadmap/bloqueio/próximo passo nos
 // cards, filtros por status/bloqueio/produção, alternância grade/lista e
 // o diálogo de detalhes. Os dados disso continuam no Neon, intactos.
-import { dialog, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.64.1";
-import { esc } from "../lib/dom.js?v=5.64.1";
-import { enhanceSelect } from "../lib/forms.js?v=5.64.1";
-import { initSwiper } from "../lib/data-ui.js?v=5.64.1";
+import { dialog, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.64.2";
+import { esc } from "../lib/dom.js?v=5.64.2";
+import { enhanceSelect } from "../lib/forms.js?v=5.64.2";
+import { initSwiper } from "../lib/data-ui.js?v=5.64.2";
 
 const OWNER = "CarlosDevITT";
 const CACHE_KEY = "td:github:repos";

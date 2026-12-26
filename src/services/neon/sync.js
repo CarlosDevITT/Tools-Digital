@@ -1,7 +1,7 @@
-import {neon,getSession,validUuid,fetchAll,upsertRows} from "./client.js?v=5.64.1";
-import {flushCloudDeletions,forgetCloudDeletion} from "./sync-queue.js?v=5.64.1";
-import {noteRow} from "./notes.js?v=5.64.1";
-import {txRow} from "./finance.js?v=5.64.1";
+import {neon,getSession,validUuid,fetchAll,upsertRows,isPermanentSyncError} from "./client.js?v=5.64.2";
+import {flushCloudDeletions,forgetCloudDeletion} from "./sync-queue.js?v=5.64.2";
+import {noteRow} from "./notes.js?v=5.64.2";
+import {txRow} from "./finance.js?v=5.64.2";
 
 export async function pullCloud(){
  const s=await getSession();if(!s)return null;
@@ -17,16 +17,16 @@ export async function pushCloud(snapshot){
  const s=await getSession();if(!s)return false;const owner=s.user.id;
  const notes=(snapshot.notes||[]).map(n=>noteRow(n,owner)),ownTransactions=(snapshot.transactions||[]).filter(t=>!t.ownerId||t.ownerId===owner),transactions=await Promise.all(ownTransactions.map(t=>txRow(t,owner)));
  // Tombstones primeiro: o que foi excluído localmente não volta no pull.
- await flushCloudDeletions(owner,snapshot.deletions);
- await upsertRows("notes",notes);await upsertRows("transactions",transactions);
+ const errors=[];
+ const step=async(fn)=>{try{await fn()}catch(e){errors.push(e);if(!isPermanentSyncError(e))throw e;console.warn("pushCloud: erro permanente ignorado:",e?.code||"",e?.message||e)}};
+ await step(()=>flushCloudDeletions(owner,snapshot.deletions));
+ await step(()=>upsertRows("notes",notes));
+ await step(()=>upsertRows("transactions",transactions));
  // Favoritos reconciliam nos dois sentidos (antes o push só inseria:
  // desfavoritar offline/backup restaurado nunca apagava na nuvem).
- await replaceCloudFavorites(snapshot.favorites||[]);
+ await step(()=>replaceCloudFavorites(snapshot.favorites||[]));
  const usageRows=Object.entries(snapshot.usage||{}).map(([id,count])=>({owner_id:owner,tool_id:id,access_count:Number(count)||0,last_accessed_at:new Date().toISOString()}));
- for(let i=0;i<usageRows.length;i+=200){
-  const r=await neon.from("tool_usage").upsert(usageRows.slice(i,i+200),{onConflict:"owner_id,tool_id"});
-  if(r.error)throw r.error;
- }
+ await step(()=>upsertRows("tool_usage",usageRows,{onConflict:"owner_id,tool_id"}));
  return true
 }
 export async function deleteCloudRecord(table,id){if(!["notes","transactions"].includes(table)||!validUuid(id))return false;const s=await getSession();if(!s)return false;const r=await neon.from(table).delete().eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error;forgetCloudDeletion(table,id);return true}

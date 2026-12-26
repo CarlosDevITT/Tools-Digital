@@ -1,5 +1,5 @@
-import {neon,getSession,makeCloudId,iso,fetchAll} from "./client.js?v=5.64.1";
-import {writeOrQueue,softDeleteOp,isNetworkError} from "./sync-queue.js?v=5.64.1";
+import {neon,getSession,makeCloudId,iso,fetchAll} from "./client.js?v=5.64.2";
+import {writeOrQueue,softDeleteOp,isNetworkError} from "./sync-queue.js?v=5.64.2";
 
 export async function listToolCockpitSnapshot(since=null){
  const s=await getSession();if(!s)return null;
@@ -44,7 +44,7 @@ export async function startToolChecklist(templateId,itemIds=[]){
  const {queued}=await writeOrQueue(ops);return{id:runId,template_id:templateId,completed_at:null,tool_checklist_run_items:runItems,queued}
 }
 export async function setToolChecklistItem(runId,itemId,completed){return writeOrQueue([{table:"tool_checklist_run_items",type:"update",payload:{completed:!!completed,completed_at:completed?new Date().toISOString():null},filters:{run_id:runId,item_id:itemId}}])}
-export async function listToolChecklistRuns(templateId=null){const s=await getSession();if(!s)return[];let q=neon.from("tool_checklist_runs").select("*,tool_checklist_run_items(item_id,completed,completed_at)").order("created_at",{ascending:false}).limit(100);if(templateId)q=q.eq("template_id",templateId);const r=await q;if(r.error)throw r.error;return r.data||[]}
+export async function listToolChecklistRuns(templateId=null){const s=await getSession();if(!s)return[];let q=neon.from("tool_checklist_runs").select("*,tool_checklist_run_items(item_id,completed,completed_at)").order("updated_at",{ascending:false}).limit(100);if(templateId)q=q.eq("template_id",templateId);const r=await q;if(r.error)throw r.error;return r.data||[]}
 export async function getActiveToolChecklistRun(templateId){const rows=await listToolChecklistRuns(templateId);return rows.find(x=>!x.completed_at)||null}
 export async function completeToolChecklistRun(runId){const s=await getSession();if(!s)throw new Error("Sessão necessária");if(navigator.onLine!==false){const pending=await neon.from("tool_checklist_run_items").select("item_id").eq("run_id",runId).eq("completed",false).limit(1);if(pending.error&&!isNetworkError(pending.error))throw pending.error;if(!pending.error&&pending.data?.length)throw new Error("Conclua todas as etapas antes de finalizar.")}const completed_at=new Date().toISOString();const {queued}=await writeOrQueue([{table:"tool_checklist_runs",type:"update",payload:{completed_at},filters:{id:runId,owner_id:s.user.id}}]);return{id:runId,completed_at,queued}}
 export async function deleteToolChecklistTemplate(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_checklist_templates",id,s.user.id)])}
