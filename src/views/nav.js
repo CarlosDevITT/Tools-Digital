@@ -1,6 +1,7 @@
 // Navegação e acesso por módulo (extraído do main.js).
+import{$}from"../lib/dom.js?v=5.64.1";
 export function createNav(ctx){
-const {state}=ctx;
+const {state,goTo}=ctx;
 // RISCO CONHECIDO (Lote 8): o master ainda é reconhecido por este e-mail
 // hardcoded no frontend. Isso é só controle de interface — a proteção
 // real é RLS/RPC no Neon. Remover exige plano de acesso no banco

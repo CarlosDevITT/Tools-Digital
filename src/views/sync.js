@@ -1,8 +1,9 @@
 // Sincronização central (extraído do main.js, sem mudar comportamento).
-import{refreshToolCockpit}from"../modules/tools-cockpit.js?v=5.64.0";
-import{pushCloud,pullCloud,saveSettings,saveAiOperations,saveFlowDocument,addActivity,pushActivity,markSyncPending,refreshSyncPendingFlag,syncPending,flushOpsQueue,pendingCloudDeletions,listFlows}from"../services/neon.js?v=5.64.0";
+import{$}from"../lib/dom.js?v=5.64.1";
+import{refreshToolCockpit}from"../modules/tools-cockpit.js?v=5.64.1";
+import{pushCloud,pullCloud,saveSettings,saveAiOperations,saveFlowDocument,addActivity,pushActivity,markSyncPending,refreshSyncPendingFlag,syncPending,flushOpsQueue,pendingCloudDeletions,listFlows}from"../services/neon.js?v=5.64.1";
 export function createSync(ctx){
-const {$,state,store,toast,render}=ctx;
+const {state,store,toast,render}=ctx;
 function syncLabel(){if(!navigator.onLine)return["Offline","offline"];if(state.syncing)return["Sincronizando…","syncing"];if(store.get("td:sync:pending",false))return["Sincronização pendente","pending"];return["Sincronizado","synced"]}
 function paintSyncStatus(){const el=$("#syncStatus");if(!el)return;const [label,status]=syncLabel();el.className="sync-status "+status;el.innerHTML=`<i></i><span>${label}</span>`}
 let syncTimer=null,syncAgain=false;

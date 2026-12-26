@@ -1,4 +1,4 @@
-import {neon,getSession,validUuid,uuid,fetchAll} from "./client.js?v=5.64.0";
+import {neon,getSession,validUuid,uuid,fetchAll} from "./client.js?v=5.64.1";
 
 // ---------------------------------------------------------------------------
 // Sincronização (Lote 9): padrão único para todos os módulos.
@@ -43,7 +43,7 @@ export function refreshSyncPendingFlag(){
  return pending;
 }
 // ---------------------------------------------------------------------------
-// Fila offline de operações (v5.64.0): módulos direto-na-nuvem
+// Fila offline de operações (v5.64.1): módulos direto-na-nuvem
 // (stacks, checklists/SOP, conhecimento, ordens de serviço, cofre,
 // custom tools/links rápidos) não perdem a escrita sem conexão.
 // Cada operação é {id, table, type: upsert|update|delete, payload,

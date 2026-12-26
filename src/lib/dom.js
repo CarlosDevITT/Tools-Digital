@@ -9,3 +9,7 @@ export function esc(value) {
 }
 
 export const escapeHtml = esc;
+
+// Seletor único (antes definido só no main.js; views importam daqui).
+export const $ = (selector) => document.querySelector(selector);
+export const $$ = (selector) => [...document.querySelectorAll(selector)];

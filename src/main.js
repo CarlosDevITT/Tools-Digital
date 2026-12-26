@@ -2,35 +2,36 @@
 // Estado global, rotas por view, render/bind e boot ficam aqui; cada tela
 // vive em src/views/<domínio>.js e recebe contexto explícito (state +
 // callbacks), sem importar o main.js e sem estado global novo.
-import{initTooltips}from"./lib/data-ui.js?v=5.64.0";
-import{alertConfirm,toast as toastLib}from"./lib/alerts.js?v=5.64.0";
-import{getTools,refreshToolCockpit,getToolIdAliases}from"./modules/tools-cockpit.js?v=5.64.0";
-import{bindToolOperations}from"./modules/tools-operations.js?v=5.64.0";
-import{bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.64.0";
-import{bindStacks}from"./modules/tools-stacks.js?v=5.64.0";
-import{bindCustomTools}from"./modules/tools-custom.js?v=5.64.0";
-import{converterView,bindConverter}from"./modules/image-converter.js?v=5.64.0";
+import{$}from"./lib/dom.js?v=5.64.1";
+import{initTooltips}from"./lib/data-ui.js?v=5.64.1";
+import{alertConfirm,toast as toastLib}from"./lib/alerts.js?v=5.64.1";
+import{getTools,refreshToolCockpit,getToolIdAliases,findTool}from"./modules/tools-cockpit.js?v=5.64.1";
+import{bindToolOperations}from"./modules/tools-operations.js?v=5.64.1";
+import{bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.64.1";
+import{bindStacks}from"./modules/tools-stacks.js?v=5.64.1";
+import{bindCustomTools}from"./modules/tools-custom.js?v=5.64.1";
+import{converterView,bindConverter}from"./modules/image-converter.js?v=5.64.1";
 const toolsProxy=new Proxy([],{get(_,p){const a=getTools();const v=a[p];return typeof v==="function"?v.bind(a):v}}),tools=toolsProxy;
-import{mountFlow}from"./modules/flow-tools.js?v=5.64.0";
-import{mountAiOperations}from"./modules/ai-operations.js?v=5.64.0";
-import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar}from"./modules/session.js?v=5.64.0";
-import{bindProjects2}from"./modules/projects.js?v=5.64.0";
-import{bootstrapApp}from"./modules/bootstrap.js?v=5.64.0";
-import{generateQrDataUrl}from"./modules/qr-code.js?v=5.64.0";
-import{financeView,bindFinance}from"./modules/finance.js?v=5.64.0";
-import{getSession,deleteWorkspace,deleteCloudProject,saveSettings,saveFlowDocument,deleteFlowDocument,loadAiOperations,saveAiOperations,makeCloudId,replaceCloudFavorites,refreshSyncPendingFlag}from"./services/neon.js?v=5.64.0";
-import{createSync}from"./views/sync.js?v=5.64.0";
-import{createNav}from"./views/nav.js?v=5.64.0";
-import{createAdmin}from"./views/admin.js?v=5.64.0";
-import{createToolCard}from"./views/tool-card.js?v=5.64.0";
-import{createDashboard}from"./views/dashboard.js?v=5.64.0";
-import{createToolsView}from"./views/tools-view.js?v=5.64.0";
-import{createSettings}from"./views/settings.js?v=5.64.0";
-import{createNotes}from"./views/notes.js?v=5.64.0";
-import{createAccount}from"./views/account.js?v=5.64.0";
-import{createCommandPalette}from"./views/command-palette.js?v=5.64.0";
-const APP_VERSION="5.64.0";
-const $=s=>document.querySelector(s),store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
+import{mountFlow}from"./modules/flow-tools.js?v=5.64.1";
+import{mountAiOperations}from"./modules/ai-operations.js?v=5.64.1";
+import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar}from"./modules/session.js?v=5.64.1";
+import{bindProjects2}from"./modules/projects.js?v=5.64.1";
+import{bootstrapApp}from"./modules/bootstrap.js?v=5.64.1";
+import{generateQrDataUrl}from"./modules/qr-code.js?v=5.64.1";
+import{financeView,bindFinance}from"./modules/finance.js?v=5.64.1";
+import{getSession,deleteWorkspace,deleteCloudProject,saveSettings,saveFlowDocument,deleteFlowDocument,loadAiOperations,saveAiOperations,makeCloudId,replaceCloudFavorites,refreshSyncPendingFlag}from"./services/neon.js?v=5.64.1";
+import{createSync}from"./views/sync.js?v=5.64.1";
+import{createNav}from"./views/nav.js?v=5.64.1";
+import{createAdmin}from"./views/admin.js?v=5.64.1";
+import{createToolCard}from"./views/tool-card.js?v=5.64.1";
+import{createDashboard}from"./views/dashboard.js?v=5.64.1";
+import{createToolsView}from"./views/tools-view.js?v=5.64.1";
+import{createSettings}from"./views/settings.js?v=5.64.1";
+import{createNotes}from"./views/notes.js?v=5.64.1";
+import{createAccount}from"./views/account.js?v=5.64.1";
+import{createCommandPalette}from"./views/command-palette.js?v=5.64.1";
+const APP_VERSION="5.64.1";
+const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let view="account",category="Todos",financeScope=store.get("td:finance:scope","personal"),financeEntities=[],financeMembers=[],financeAccounts=[],financeMemberFilter=store.get("td:finance:member","me");
 const projects=[
 {name:"Diamond Game",status:"Em desenvolvimento",description:"Plataforma 1x1 competitiva",links:[["Frontend","https://github.com/CarlosDevITT/Diamond-Game"],["Servidor","https://github.com/CarlosDevITT/Diamond-Game-Server"],["Appwrite","https://cloud.appwrite.io"],["Railway","https://railway.com"]]},
@@ -42,24 +43,24 @@ const state={favorites:new Set(store.get("td:favorites",[])),recent:store.get("t
 function toast(message,icon="success"){toastLib(message,icon==="error"?"error":icon==="info"?"info":"success")}
 // Views com contexto explícito; callbacks entre views são preguiçosos
 // (arrow) para não criar import circular nem depender da ordem de criação.
-const nav=createNav({state});
+const nav=createNav({state,goTo:next=>goTo(next)});
 const {MASTER_EMAIL,NAV_ITEMS,DEFAULT_NAV_ORDER,ACCESS_MODULES,isMaster,allowedModules,canAccess,navOrder,applyNavOrder,navIcon}=nav;
-const sync=createSync({$,state,store,toast,render:()=>render()});
+const sync=createSync({state,store,toast,render:()=>render()});
 const {syncLabel,paintSyncStatus,queueCloudSync,hydrateCloud,audit}=sync;
 const toolCardView=createToolCard({state,store,queueCloudSync,toast});
 const {toolCard,openTool}=toolCardView;
 const dashboardView=createDashboard({state,tools,projects,toolCard,syncLabel});
 const {dashboard,workspaceView,projectsView,qrView,agentsView,flowView}=dashboardView;
-const toolsViewModule=createToolsView({$,state,store,tools,toolCard,openTool,render:()=>render(),getCategory:()=>category,setCategory:v=>{category=v},getView:()=>view,replaceCloudFavorites,refreshSyncPendingFlag,workspaceView});
+const toolsViewModule=createToolsView({state,store,tools,toolCard,openTool,render:()=>render(),getCategory:()=>category,setCategory:v=>{category=v},getView:()=>view,replaceCloudFavorites,refreshSyncPendingFlag,workspaceView});
 const {toolsView,bindTools}=toolsViewModule;
 const admin=createAdmin({state,toast,render:()=>render(),isMaster,NAV_ITEMS});
-const account=createAccount({$,state,store,toast,render:()=>render(),goTo:next=>goTo(next),hydrateCloud,audit,MASTER_EMAIL,ACCESS_MODULES,loadAdminUsers:()=>admin.loadAdminUsers(),canAccess,resetFinance:()=>{financeScope="personal";financeMemberFilter="me";financeEntities=[];financeMembers=[];financeAccounts=[]},setFinanceData:({entities,members,accounts})=>{financeEntities=entities;financeMembers=members;financeAccounts=accounts},setView:v=>{view=v}});
+const account=createAccount({state,store,toast,render:()=>render(),goTo:next=>goTo(next),hydrateCloud,audit,MASTER_EMAIL,ACCESS_MODULES,loadAdminUsers:()=>admin.loadAdminUsers(),canAccess,resetFinance:()=>{financeScope="personal";financeMemberFilter="me";financeEntities=[];financeMembers=[];financeAccounts=[]},setFinanceData:({entities,members,accounts})=>{financeEntities=entities;financeMembers=members;financeAccounts=accounts},setView:v=>{view=v}});
 const {logout,handleFamilyInvite,forgotPassword,authenticate,getAuthMode,setAuthMode,loadAccountData,accountView,profileDialog,workspaceDialog,cloudProjectDialog}=account;
-const settingsModule=createSettings({$,state,store,toast,render:()=>render(),APP_VERSION,NAV_ITEMS,DEFAULT_NAV_ORDER,navOrder,applyNavOrder,adminUsersPanel:()=>admin.adminUsersPanel(),loadAdminUsers:()=>admin.loadAdminUsers(),editUserAccess:id=>admin.editUserAccess(id),hydrateCloud,loadAccountData,logout,checkForUpdates:(manual)=>checkForUpdates(manual),queueCloudSync,isMaster,navIcon,normalizeIds,getSwRegistration:()=>swRegistration});
+const settingsModule=createSettings({state,store,toast,render:()=>render(),APP_VERSION,NAV_ITEMS,DEFAULT_NAV_ORDER,navOrder,applyNavOrder,adminUsersPanel:()=>admin.adminUsersPanel(),loadAdminUsers:()=>admin.loadAdminUsers(),editUserAccess:id=>admin.editUserAccess(id),hydrateCloud,loadAccountData,logout,checkForUpdates:(manual)=>checkForUpdates(manual),queueCloudSync,isMaster,navIcon,normalizeIds,getSwRegistration:()=>swRegistration});
 const {settingsView,applyInterfaceSettings,bindSettings}=settingsModule;
-const notesModule=createNotes({$,state,store,toast,render:()=>render(),audit,queueCloudSync,getView:()=>view});
+const notesModule=createNotes({state,store,toast,render:()=>render(),audit,queueCloudSync,getView:()=>view});
 const {notesView,bindNotes,bindUndoDelete}=notesModule;
-const commandPalette=createCommandPalette({$,toast,goTo:next=>goTo(next),openTool,canAccess});
+const commandPalette=createCommandPalette({state,toast,goTo:next=>goTo(next),openTool,canAccess});
 const {openCommand}=commandPalette;
 // Financeiro novo (Lote 6): a tela vive em modules/finance.js;
 // o main só entrega o contexto (estado, escopo e callbacks).
