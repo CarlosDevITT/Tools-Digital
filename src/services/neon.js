@@ -67,15 +67,102 @@ const MODULE_PENDING_KEYS=["td:ai-ops:pending","td:flows:pending"];
 export function syncPending(){
  try{
   if(pendingCloudDeletions().length)return true;
+  if(pendingOps().length)return true;
   if(MODULE_PENDING_KEYS.some(k=>JSON.parse(localStorage.getItem(k)||"false")===true))return true;
   return JSON.parse(localStorage.getItem("td:sync:pending")||"false")===true;
  }catch{return false}
 }
 export function markSyncPending(){try{localStorage.setItem("td:sync:pending","true")}catch{}}
 export function refreshSyncPendingFlag(){
- const pending=pendingCloudDeletions().length>0||MODULE_PENDING_KEYS.some(k=>{try{return JSON.parse(localStorage.getItem(k)||"false")===true}catch{return false}});
+ const pending=pendingCloudDeletions().length>0||pendingOps().length>0||MODULE_PENDING_KEYS.some(k=>{try{return JSON.parse(localStorage.getItem(k)||"false")===true}catch{return false}});
  try{localStorage.setItem("td:sync:pending",JSON.stringify(pending))}catch{}
  return pending;
+}
+// ---------------------------------------------------------------------------
+// Fila offline de operações (v5.62.0): módulos direto-na-nuvem
+// (stacks, checklists/SOP, conhecimento, ordens de serviço, cofre,
+// custom tools/links rápidos) não perdem a escrita sem conexão.
+// Cada operação é {id, table, type: upsert|update|delete, payload,
+// filters, onConflict, createdAt, tries} e fica em td:ops:queue.
+// - upsert idempotente pela PK/unique (onConflict);
+// - delete com payload = soft-delete (update deleted_at por
+//   id+owner_id); delete sem payload = remoção física, só para
+//   tabelas filhas (itens de stack/SOP/OS) na troca do conjunto;
+// - flush em ordem, para no primeiro erro de rede mantendo o resto;
+// - erro permanente (validação/RLS/schema) descarta só aquela
+//   operação, com log claro, e segue para as próximas;
+// - cofre: só entra payload já criptografado (ciphertext/iv/salt),
+//   exatamente como iria ao banco — senha em claro nunca é enfileirada.
+// Logout/cadastro limpam a fila (clearLocalUserData em session.js).
+// ---------------------------------------------------------------------------
+const OPS_KEY="td:ops:queue";
+const OPS_TABLES=["tool_catalog","tool_stacks","tool_stack_items","tool_quick_links","tool_checklist_templates","tool_checklist_items","tool_checklist_runs","tool_checklist_run_items","tool_knowledge_entries","tool_vault_items","tool_vault_audit","tool_service_orders","tool_service_order_items"];
+export function pendingOps(){
+ try{const rows=JSON.parse(localStorage.getItem(OPS_KEY)||"[]");return Array.isArray(rows)?rows.filter(x=>x&&OPS_TABLES.includes(x.table)&&["upsert","update","delete"].includes(x.type)):[]}catch{return[]}
+}
+function writeOps(rows){try{localStorage.setItem(OPS_KEY,JSON.stringify(rows))}catch{}}
+export function enqueueOps(ops){
+ const clean=(ops||[]).filter(x=>x&&OPS_TABLES.includes(x.table)).map(x=>({id:uuid(),createdAt:Date.now(),tries:0,...x}));
+ if(!clean.length)return 0;
+ writeOps([...pendingOps(),...clean]);
+ markSyncPending();
+ return clean.length;
+}
+function isNetworkError(e){
+ if(typeof navigator!=="undefined"&&navigator.onLine===false)return true;
+ const msg=String(e?.message||e||"");
+ return e instanceof TypeError||/failed to fetch|load failed|network|timeout|timed out|abort|econnreset|socket/i.test(msg);
+}
+function isPermanentError(e){
+ const code=String(e?.code||"");
+ if(["22P02","23502","23503","23505","23514","42501","42P01","42703","PGRST200","PGRST204"].includes(code))return true;
+ return [400,404,409,422].includes(Number(e?.status));
+}
+async function runOp(op){
+ let q;
+ if(op.type==="upsert")q=neon.from(op.table).upsert(op.payload,{onConflict:op.onConflict||"id"});
+ else if(op.type==="update")q=neon.from(op.table).update(op.payload);
+ else q=op.payload?neon.from(op.table).update(op.payload):neon.from(op.table).delete();
+ for(const [col,val] of Object.entries(op.filters||{}))q=q.eq(col,val);
+ const r=await q;
+ if(r.error)throw r.error;
+ return r;
+}
+// Tenta online primeiro; falhou por rede/offline, enfileira o que
+// faltou (a partir da operação que falhou) e devolve queued:true
+// para a UI avisar "salvo para sincronizar". Erro permanente sobe.
+async function writeOrQueue(ops){
+ for(let i=0;i<ops.length;i++){
+  try{
+   if(typeof navigator!=="undefined"&&navigator.onLine===false)throw new TypeError("offline");
+   await runOp(ops[i]);
+  }catch(e){
+   if(!isNetworkError(e))throw e;
+   enqueueOps(ops.slice(i));
+   return{queued:true};
+  }
+ }
+ return{queued:false};
+}
+const softDeleteOp=(table,id,owner)=>({table,type:"delete",payload:{deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()},filters:{id,owner_id:owner}});
+export async function flushOpsQueue(){
+ const s=await getSession();if(!s)return 0;
+ let queue=pendingOps(),flushed=0;
+ while(queue.length){
+  const op=queue[0];
+  try{await runOp(op)}
+  catch(e){
+   if(isPermanentError(e)){
+    console.warn("Fila offline: operação descartada (erro permanente)",op.table,op.type,e?.code||"",e?.message||e);
+    queue=queue.slice(1);writeOps(queue);continue;
+   }
+   op.tries=(op.tries||0)+1;writeOps(queue);
+   throw e;
+  }
+  queue=queue.slice(1);writeOps(queue);flushed++;
+ }
+ refreshSyncPendingFlag();
+ return flushed;
 }
 async function flushCloudDeletions(owner,extra=[]){
  const queue=[...pendingCloudDeletions(),...(extra||[])];
@@ -242,42 +329,48 @@ export async function searchToolKnowledge(query,limit=30){const s=await getSessi
 
 export async function saveToolKnowledgeEntry(entry){
  const s=await getSession();if(!s)throw new Error("Sessão necessária");
- const row={id:entry.id||makeCloudId(),owner_id:s.user.id,tool_id:entry.toolId||null,title:entry.title?.trim()||"Sem título",body:entry.body||"",error_code:entry.errorCode?.trim()||null,tags:(entry.tags||[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean),updated_at:new Date().toISOString()};
- const r=await neon.from("tool_knowledge_entries").upsert(row,{onConflict:"id"}).select("*").single();if(r.error)throw r.error;return r.data
+ const row={id:entry.id||makeCloudId(),owner_id:s.user.id,tool_id:entry.toolId||null,title:entry.title?.trim()||"Sem título",body:entry.body||"",error_code:entry.errorCode?.trim()||null,tags:(entry.tags||[]).map(x=>String(x).trim().toLowerCase()).filter(Boolean),updated_at:new Date().toISOString(),deleted_at:null};
+ const {queued}=await writeOrQueue([{table:"tool_knowledge_entries",type:"upsert",payload:row,onConflict:"id"}]);return{...row,queued}
 }
-export async function deleteToolKnowledgeEntry(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_knowledge_entries").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
+export async function deleteToolKnowledgeEntry(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_knowledge_entries",id,s.user.id)])}
 export async function saveToolChecklistTemplate(input){
  const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId();
- const r=await neon.from("tool_checklist_templates").upsert({id,owner_id:s.user.id,tool_id:input.toolId||null,title:input.title?.trim()||"Checklist",description:input.description||"",updated_at:new Date().toISOString()},{onConflict:"id"});if(r.error)throw r.error;
- const old=await neon.from("tool_checklist_items").delete().eq("template_id",id);if(old.error)throw old.error;
- const items=(input.items||[]).map((label,position)=>({id:makeCloudId(),template_id:id,label:String(label).trim(),position})).filter(x=>x.label);if(items.length){const ir=await neon.from("tool_checklist_items").insert(items);if(ir.error)throw ir.error}return id
+ const items=(input.items||[]).map((label,position)=>({id:makeCloudId(),template_id:id,label:String(label).trim(),position})).filter(x=>x.label);
+ const ops=[{table:"tool_checklist_templates",type:"upsert",payload:{id,owner_id:s.user.id,tool_id:input.toolId||null,title:input.title?.trim()||"Checklist",description:input.description||"",updated_at:new Date().toISOString(),deleted_at:null},onConflict:"id"},{table:"tool_checklist_items",type:"delete",filters:{template_id:id}}];
+ if(items.length)ops.push({table:"tool_checklist_items",type:"upsert",payload:items,onConflict:"id"});
+ const {queued}=await writeOrQueue(ops);return{id,queued,tool_checklist_items:items}
 }
-export async function startToolChecklist(templateId){
- const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_checklist_runs").insert({id:makeCloudId(),owner_id:s.user.id,template_id:templateId}).select("*").single();if(r.error)throw r.error;
- const items=await neon.from("tool_checklist_items").select("id").eq("template_id",templateId);if(items.error)throw items.error;if(items.data?.length){const x=await neon.from("tool_checklist_run_items").insert(items.data.map(i=>({run_id:r.data.id,item_id:i.id,completed:false})));if(x.error)throw x.error}return r.data
+export async function startToolChecklist(templateId,itemIds=[]){
+ const s=await getSession();if(!s)throw new Error("Sessão necessária");const runId=makeCloudId();
+ let ids=(itemIds||[]).filter(Boolean);
+ if(!ids.length&&navigator.onLine!==false){const items=await neon.from("tool_checklist_items").select("id").eq("template_id",templateId);if(items.error)throw items.error;ids=(items.data||[]).map(i=>i.id)}
+ const runItems=ids.map(item_id=>({run_id:runId,item_id,completed:false}));
+ const ops=[{table:"tool_checklist_runs",type:"upsert",payload:{id:runId,owner_id:s.user.id,template_id:templateId},onConflict:"id"}];
+ if(runItems.length)ops.push({table:"tool_checklist_run_items",type:"upsert",payload:runItems,onConflict:"run_id,item_id"});
+ const {queued}=await writeOrQueue(ops);return{id:runId,template_id:templateId,completed_at:null,tool_checklist_run_items:runItems,queued}
 }
-export async function setToolChecklistItem(runId,itemId,completed){const r=await neon.from("tool_checklist_run_items").update({completed:!!completed,completed_at:completed?new Date().toISOString():null}).eq("run_id",runId).eq("item_id",itemId);if(r.error)throw r.error}
+export async function setToolChecklistItem(runId,itemId,completed){return writeOrQueue([{table:"tool_checklist_run_items",type:"update",payload:{completed:!!completed,completed_at:completed?new Date().toISOString():null},filters:{run_id:runId,item_id:itemId}}])}
 export async function listToolChecklistRuns(templateId=null){const s=await getSession();if(!s)return[];let q=neon.from("tool_checklist_runs").select("*,tool_checklist_run_items(item_id,completed,completed_at)").order("created_at",{ascending:false}).limit(100);if(templateId)q=q.eq("template_id",templateId);const r=await q;if(r.error)throw r.error;return r.data||[]}
 export async function getActiveToolChecklistRun(templateId){const rows=await listToolChecklistRuns(templateId);return rows.find(x=>!x.completed_at)||null}
-export async function completeToolChecklistRun(runId){const pending=await neon.from("tool_checklist_run_items").select("item_id").eq("run_id",runId).eq("completed",false).limit(1);if(pending.error)throw pending.error;if(pending.data?.length)throw new Error("Conclua todas as etapas antes de finalizar.");const r=await neon.from("tool_checklist_runs").update({completed_at:new Date().toISOString()}).eq("id",runId).select("*").single();if(r.error)throw r.error;return r.data}
-export async function deleteToolChecklistTemplate(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_checklist_templates").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
-export async function saveToolQuickLink(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,tool_id:input.toolId||null,label:input.label?.trim()||"Link",url:input.url,type:["iso","driver","installer","other"].includes(input.type)?input.type:"other",updated_at:new Date().toISOString()};const r=await neon.from("tool_quick_links").upsert(row,{onConflict:"id"}).select("*").single();if(r.error)throw r.error;return r.data}
+export async function completeToolChecklistRun(runId){const s=await getSession();if(!s)throw new Error("Sessão necessária");if(navigator.onLine!==false){const pending=await neon.from("tool_checklist_run_items").select("item_id").eq("run_id",runId).eq("completed",false).limit(1);if(pending.error&&!isNetworkError(pending.error))throw pending.error;if(!pending.error&&pending.data?.length)throw new Error("Conclua todas as etapas antes de finalizar.")}const completed_at=new Date().toISOString();const {queued}=await writeOrQueue([{table:"tool_checklist_runs",type:"update",payload:{completed_at},filters:{id:runId,owner_id:s.user.id}}]);return{id:runId,completed_at,queued}}
+export async function deleteToolChecklistTemplate(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_checklist_templates",id,s.user.id)])}
+export async function saveToolQuickLink(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,tool_id:input.toolId||null,label:input.label?.trim()||"Link",url:input.url,type:["iso","driver","installer","other"].includes(input.type)?input.type:"other",updated_at:new Date().toISOString(),deleted_at:null};const {queued}=await writeOrQueue([{table:"tool_quick_links",type:"upsert",payload:row,onConflict:"id"}]);return{...row,queued}}
 
 export async function listVaultItems(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_items").select("id,ciphertext,iv,salt,kdf,kdf_iterations,created_at,updated_at").eq("owner_id",s.user.id).is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
-export async function saveVaultItem(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,ciphertext:input.ciphertext,iv:input.iv,salt:input.salt,kdf:"PBKDF2-SHA256",kdf_iterations:input.iterations||310000,updated_at:new Date().toISOString()};const r=await neon.from("tool_vault_items").upsert(row,{onConflict:"id"}).select("id,updated_at").single();if(r.error)throw r.error;return r.data}
-export async function deleteVaultItem(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_vault_items").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
-export async function logVaultAccess(itemId,action){const s=await getSession();if(!s)return;const r=await neon.from("tool_vault_audit").insert({owner_id:s.user.id,vault_item_id:itemId||null,action:String(action||"access").slice(0,80)});if(r.error)console.warn("Vault audit:",r.error)}
+export async function saveVaultItem(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const row={id:input.id||makeCloudId(),owner_id:s.user.id,ciphertext:input.ciphertext,iv:input.iv,salt:input.salt,kdf:"PBKDF2-SHA256",kdf_iterations:input.iterations||310000,updated_at:new Date().toISOString()};const {queued}=await writeOrQueue([{table:"tool_vault_items",type:"upsert",payload:row,onConflict:"id"}]);return{id:row.id,updated_at:row.updated_at,queued}}
+export async function deleteVaultItem(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_vault_items",id,s.user.id)])}
+export async function logVaultAccess(itemId,action){const s=await getSession();if(!s)return;try{await writeOrQueue([{table:"tool_vault_audit",type:"upsert",payload:{id:makeCloudId(),owner_id:s.user.id,vault_item_id:itemId||null,action:String(action||"access").slice(0,80)},onConflict:"id"}])}catch(e){console.warn("Vault audit:",e)}}
 export async function listVaultAudit(limit=50){const s=await getSession();if(!s)return[];const r=await neon.from("tool_vault_audit").select("id,vault_item_id,action,created_at").eq("owner_id",s.user.id).order("created_at",{ascending:false}).limit(limit);if(r.error)throw r.error;return r.data||[]}
 export async function listServiceOrders(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_service_orders").select("*,tool_service_order_items(*)").eq("owner_id",s.user.id).is("deleted_at",null).order("created_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
-export async function saveServiceOrder(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId(),row={id,owner_id:s.user.id,customer_name:input.customerName?.trim()||"Cliente",customer_contact:input.customerContact?.trim()||null,equipment:input.equipment?.trim()||"",problem:input.problem||"",actions_performed:input.actionsPerformed||"",status:["open","in_progress","waiting","done","delivered","cancelled"].includes(input.status)?input.status:"open",notes:input.notes||"",updated_at:new Date().toISOString()};const r=await neon.from("tool_service_orders").upsert(row,{onConflict:"id"});if(r.error)throw r.error;const d=await neon.from("tool_service_order_items").delete().eq("service_order_id",id);if(d.error)throw d.error;const items=(input.items||[]).filter(x=>x.description?.trim()).map((x,position)=>({id:makeCloudId(),service_order_id:id,description:x.description.trim(),quantity:Number(x.quantity)||1,unit_price:Number(x.unitPrice)||0,position}));if(items.length){const ir=await neon.from("tool_service_order_items").insert(items);if(ir.error)throw ir.error}return id}
-export async function deleteServiceOrder(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_service_orders").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
+export async function saveServiceOrder(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId(),row={id,owner_id:s.user.id,customer_name:input.customerName?.trim()||"Cliente",customer_contact:input.customerContact?.trim()||null,equipment:input.equipment?.trim()||"",problem:input.problem||"",actions_performed:input.actionsPerformed||"",status:["open","in_progress","waiting","done","delivered","cancelled"].includes(input.status)?input.status:"open",notes:input.notes||"",updated_at:new Date().toISOString()};const items=(input.items||[]).filter(x=>x.description?.trim()).map((x,position)=>({id:makeCloudId(),service_order_id:id,description:x.description.trim(),quantity:Number(x.quantity)||1,unit_price:Number(x.unitPrice)||0,position}));const ops=[{table:"tool_service_orders",type:"upsert",payload:{...row,deleted_at:null},onConflict:"id"},{table:"tool_service_order_items",type:"delete",filters:{service_order_id:id}}];if(items.length)ops.push({table:"tool_service_order_items",type:"upsert",payload:items,onConflict:"id"});const {queued}=await writeOrQueue(ops);return{id,queued}}
+export async function deleteServiceOrder(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_service_orders",id,s.user.id)])}
 export async function listToolStacks(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_stacks").select("*,tool_stack_items(tool_id,position)").eq("owner_id",s.user.id).is("deleted_at",null).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
-export async function saveToolStack(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId(),row={id,owner_id:s.user.id,name:input.name?.trim()||"Workspace",description:input.description||"",updated_at:new Date().toISOString()};const r=await neon.from("tool_stacks").upsert(row,{onConflict:"id"});if(r.error)throw r.error;const d=await neon.from("tool_stack_items").delete().eq("stack_id",id);if(d.error)throw d.error;const items=[...new Set(input.toolIds||[])].map((tool_id,position)=>({stack_id:id,tool_id,position}));if(items.length){const ir=await neon.from("tool_stack_items").insert(items);if(ir.error)throw ir.error}return id}
-export async function deleteToolStack(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_stacks").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
+export async function saveToolStack(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||makeCloudId(),row={id,owner_id:s.user.id,name:input.name?.trim()||"Workspace",description:input.description||"",updated_at:new Date().toISOString()};const items=[...new Set(input.toolIds||[])].map((tool_id,position)=>({stack_id:id,tool_id,position}));const ops=[{table:"tool_stacks",type:"upsert",payload:{...row,deleted_at:null},onConflict:"id"},{table:"tool_stack_items",type:"delete",filters:{stack_id:id}}];if(items.length)ops.push({table:"tool_stack_items",type:"upsert",payload:items,onConflict:"stack_id,tool_id"});const {queued}=await writeOrQueue(ops);return{id,queued,tool_stack_items:items}}
+export async function deleteToolStack(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_stacks",id,s.user.id)])}
 
 export async function listToolCategories(){const s=await getSession();if(!s)return[];const r=await neon.from("tool_categories").select("id,name,slug,position").is("deleted_at",null).order("position");if(r.error)throw r.error;return r.data||[]}
-export async function saveCustomTool(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||("custom-"+crypto.randomUUID()),cycle=["monthly","annual","none"].includes(input.billingCycle)?input.billingCycle:"none",cost=input.saasCost===""||input.saasCost==null?null:Number(input.saasCost),currency=input.currency?String(input.currency).trim().toUpperCase():null;const row={id,owner_id:s.user.id,name:input.name?.trim()||"Ferramenta",normalized_name:(input.name?.trim()||"Ferramenta").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),category_id:Number(input.categoryId),description:input.description||"",kind:["custom_link","internal_system"].includes(input.kind)?input.kind:"custom_link",launch_url:input.launchUrl?.trim()||null,login_url:input.loginUrl?.trim()||null,icon:input.icon?.trim()||null,saas_cost:Number.isFinite(cost)?cost:null,currency:currency||null,billing_cycle:cycle,updated_at:new Date().toISOString(),deleted_at:null};const r=await neon.from("tool_catalog").upsert(row,{onConflict:"id"}).select("*").single();if(r.error)throw r.error;return r.data}
-export async function deleteCustomTool(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");const r=await neon.from("tool_catalog").update({deleted_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",id).eq("owner_id",s.user.id);if(r.error)throw r.error}
+export async function saveCustomTool(input){const s=await getSession();if(!s)throw new Error("Sessão necessária");const id=input.id||("custom-"+crypto.randomUUID()),cycle=["monthly","annual","none"].includes(input.billingCycle)?input.billingCycle:"none",cost=input.saasCost===""||input.saasCost==null?null:Number(input.saasCost),currency=input.currency?String(input.currency).trim().toUpperCase():null;const row={id,owner_id:s.user.id,name:input.name?.trim()||"Ferramenta",normalized_name:(input.name?.trim()||"Ferramenta").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),category_id:Number(input.categoryId),description:input.description||"",kind:["custom_link","internal_system"].includes(input.kind)?input.kind:"custom_link",launch_url:input.launchUrl?.trim()||null,login_url:input.loginUrl?.trim()||null,icon:input.icon?.trim()||null,saas_cost:Number.isFinite(cost)?cost:null,currency:currency||null,billing_cycle:cycle,updated_at:new Date().toISOString(),deleted_at:null};const {queued}=await writeOrQueue([{table:"tool_catalog",type:"upsert",payload:row,onConflict:"id"}]);return{...row,queued}}
+export async function deleteCustomTool(id){const s=await getSession();if(!s)throw new Error("Sessão necessária");return writeOrQueue([softDeleteOp("tool_catalog",id,s.user.id)])}
 
 // ---------------------------------------------------------------------------
 // AI Operations <-> tabelas ai_* (antes o módulo era só localStorage e

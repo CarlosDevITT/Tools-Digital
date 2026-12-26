@@ -1,4 +1,4 @@
-# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.61.0)
+# Banco de dados — mapa de sincronização (Lote 9 + sincronização de módulos, v5.62.0)
 
 O navegador fala direto com o Neon (Postgres) via Data API REST +
 Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
@@ -24,6 +24,24 @@ Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
   chama `refreshSyncPendingFlag()` (em `neon.js`), que recalcula
   `td:sync:pending` a partir das filas; ninguém grava `false`
   direto e apaga a pendência de outro módulo.
+- **Fila offline de operações (`td:ops:queue`, v5.62.0):** os
+  módulos direto-na-nuvem (stacks, checklists/SOP, conhecimento,
+  ordens de serviço, cofre, custom tools e links rápidos) tentam
+  gravar online; falhando por rede/offline, a escrita entra numa
+  fila única de operações `{id, table, type: upsert|update|delete,
+  payload, filters, onConflict, createdAt, tries}` em
+  `src/services/neon.js`. O flush central (`flushPendingModules`)
+  sobe a fila **em ordem** antes do restante: upsert idempotente
+  pela PK/unique, soft-delete por `id+owner_id`, remoção física só
+  dos itens filhos (stack/SOP/OS) na troca do conjunto. Erro de
+  rede para o flush mantendo o resto; erro permanente
+  (validação/RLS/schema) descarta só aquela operação, com log.
+  A UI avisa "salvo para sincronizar" e o cockpit aplica as
+  operações pendentes sobre o cache (estado otimista). **Cofre:**
+  só entra na fila o payload já criptografado
+  (`ciphertext`/`iv`/`salt`), igual ao que iria ao banco — senha
+  em claro nunca é enfileirada. Logout/cadastro limpam a fila e o
+  indicador de pendência a considera.
 - **Tombstones:** exclusão de nota/transação/fluxo entra na fila
   `td:sync:deletions` e é propagada no próximo push, mesmo se a
   exclusão aconteceu offline. Desfazer remove o tombstone.
@@ -54,11 +72,11 @@ Neon Auth. Toda a camada de dados vive em `src/services/neon.js`:
 | Notas / Segundo Cérebro | `notes`, `note_links` | — | `td:notes` |
 | Fluxo Tools | `flows` | — | `td:flows:v2` (com `deletedIds`), `td:flows:pending` |
 | AI Operations | `ai_agents`, `ai_tasks`, `ai_runs`, `ai_approvals`, `ai_activity_logs` | — (JEV é função serverless) | `td:ai-ops:v1`, `td:ai-ops:pending` |
-| Sync global | — | — | `td:sync:pending`, `td:sync:deletions`, `td:neon:migrated` |
+| Sync global | — | — | `td:sync:pending`, `td:sync:deletions`, `td:ops:queue`, `td:neon:migrated` |
 | Conversor de imagens / QR Code | — | — | — (processamento local, nada persiste) |
 
 Logout limpa todas as chaves locais acima (inclusive
-`td:flows:pending`) e trava o cofre (`lockVault`); cadastro de
+`td:flows:pending` e `td:ops:queue`) e trava o cofre (`lockVault`); cadastro de
 conta nova também limpa cache/filas do usuário anterior do
 aparelho. Leituras/escritas diretas filtram por `owner_id` além
 da RLS (catálogo global e financeiro familiar são as exceções

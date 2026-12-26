@@ -1,5 +1,5 @@
-import { tools as fallbackTools } from "../data/tools.js?v=5.61.0";
-import { listToolCockpitSnapshot } from "../services/neon.js?v=5.61.0";
+import { tools as fallbackTools } from "../data/tools.js?v=5.62.0";
+import { listToolCockpitSnapshot, pendingOps } from "../services/neon.js?v=5.62.0";
 
 // Cache v4: a v3 podia guardar no dispositivo as entradas pessoais
 // antigas do seed; subir a versão descarta esse cache na abertura.
@@ -96,7 +96,45 @@ export const findTool = id => toolCockpit.tools.find(x => x.id === id) || toolCo
 export function monthlySaasTotals() { const totals = {}; for (const t of toolCockpit.tools) { if (t.saasCost == null || !t.currency || t.billingCycle === "none") continue; const v = t.billingCycle === "annual" ? t.saasCost / 12 : t.saasCost; totals[t.currency] = (totals[t.currency] || 0) + v; } return totals; }
 export function localToolSearch(query) { const q = (query || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); if (!q) return toolCockpit.tools; const tokens = q.split(/\s+/).filter(Boolean); return toolCockpit.tools.map(t => { const tags = (t.tags || []).map(x => x.slug || x.name || "").join(" "); const hay = (t.name + " " + t.description + " " + t.category + " " + tags).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); let score = 0; for (const token of tokens) { if (t.name.toLowerCase().includes(token)) score += 8; if (tags.includes(token)) score += 6; if (t.category.toLowerCase().includes(token)) score += 3; if (hay.includes(token)) score += 1; } return { t, score }; }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).map(x => x.t); }
 
+// Estado otimista: operações ainda na fila offline (td:ops:queue)
+// são aplicadas sobre o snapshot/cache para a UI refletir a escrita
+// antes de ela subir ao Neon. O flush central confirma depois.
+function applyPendingOps() {
+  const ops = pendingOps(); if (!ops.length) return;
+  const upsertInto = (list, row) => { const i = list.findIndex(x => x.id === row.id); if (i >= 0) list[i] = { ...list[i], ...row }; else list.unshift(row); };
+  const removeFrom = (list, id) => { const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); };
+  for (const op of ops) {
+    const rows = Array.isArray(op.payload) ? op.payload : op.payload ? [op.payload] : [];
+    if (op.type === "delete" && op.payload) { // soft-delete
+      const id = op.filters?.id;
+      if (op.table === "tool_catalog") removeFrom(toolCockpit.tools, id);
+      else if (op.table === "tool_stacks") removeFrom(toolCockpit.stacks, id);
+      else if (op.table === "tool_quick_links") removeFrom(toolCockpit.quickLinks, id);
+      else if (op.table === "tool_checklist_templates") removeFrom(toolCockpit.checklists, id);
+      else if (op.table === "tool_knowledge_entries") removeFrom(toolCockpit.knowledge, id);
+      continue;
+    }
+    if (op.type === "delete") { // remoção física de filhos
+      if (op.table === "tool_stack_items") { const st = toolCockpit.stacks.find(x => x.id === op.filters?.stack_id); if (st) st.tool_stack_items = []; }
+      if (op.table === "tool_checklist_items") { const t = toolCockpit.checklists.find(x => x.id === op.filters?.template_id); if (t) t.tool_checklist_items = []; }
+      continue;
+    }
+    if (op.type !== "upsert") continue;
+    for (const row of rows) {
+      if (op.table === "tool_catalog") { const prev = toolCockpit.tools.find(x => x.id === row.id); upsertInto(toolCockpit.tools, { ...mapTool(row), category: prev?.category || mapTool(row).category, categorySlug: prev?.categorySlug || mapTool(row).categorySlug, tags: prev?.tags || [] }); }
+      else if (op.table === "tool_stacks") upsertInto(toolCockpit.stacks, row);
+      else if (op.table === "tool_stack_items") { const st = toolCockpit.stacks.find(x => x.id === row.stack_id); if (st) { st.tool_stack_items = [...(st.tool_stack_items || []).filter(x => x.tool_id !== row.tool_id), { tool_id: row.tool_id, position: row.position }]; } }
+      else if (op.table === "tool_quick_links") upsertInto(toolCockpit.quickLinks, row);
+      else if (op.table === "tool_checklist_templates") upsertInto(toolCockpit.checklists, row);
+      else if (op.table === "tool_checklist_items") { const t = toolCockpit.checklists.find(x => x.id === row.template_id); if (t) { t.tool_checklist_items = [...(t.tool_checklist_items || []).filter(x => x.id !== row.id), { id: row.id, label: row.label, position: row.position }].sort((a, b) => a.position - b.position); } }
+      else if (op.table === "tool_knowledge_entries") upsertInto(toolCockpit.knowledge, { ...row, body: undefined });
+    }
+  }
+  toolCockpit.tools = dedupeTools(toolCockpit.tools, toolCockpit.userId);
+}
+
 export async function refreshToolCockpit(options = {}) {
+  try {
   const forceFull = !!options.full || !toolCockpit.lastFullSync || Date.now() - toolCockpit.lastFullSync > FULL_SYNC_MS;
   const data = await listToolCockpitSnapshot(forceFull ? null : toolCockpit.updatedAt);
   if (!data) return toolCockpit;
@@ -114,7 +152,18 @@ export async function refreshToolCockpit(options = {}) {
   toolCockpit.updatedAt = data.serverTime || new Date().toISOString();
   if (full) toolCockpit.lastFullSync = Date.now();
   toolCockpit.ready = true;
+  applyPendingOps();
   write({ tools: toolCockpit.tools, stacks: toolCockpit.stacks, quickLinks: toolCockpit.quickLinks, checklists: toolCockpit.checklists, knowledge: toolCockpit.knowledge, updatedAt: toolCockpit.updatedAt, lastFullSync: toolCockpit.lastFullSync });
   window.dispatchEvent(new CustomEvent("td:tools-refreshed"));
   return toolCockpit;
+  } catch (e) {
+    // Offline/com fila pendente: mantém cache + estado otimista em
+    // vez de derrubar a tela que acabou de salvar.
+    if (navigator.onLine === false || pendingOps().length) {
+      applyPendingOps();
+      window.dispatchEvent(new CustomEvent("td:tools-refreshed"));
+      return toolCockpit;
+    }
+    throw e;
+  }
 }
