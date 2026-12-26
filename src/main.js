@@ -1,24 +1,24 @@
-import{initTooltips}from"./lib/data-ui.js?v=5.54.0";
-import{dialog,alertConfirm,alertPrompt,alertError,closeDialog,showValidationMessage,toast as toastLib}from"./lib/alerts.js?v=5.54.0";
-import{getTools,findTool,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,localToolSearch,monthlySaasTotals,refreshToolCockpit,clearToolCockpit}from"./modules/tools-cockpit.js?v=5.54.0";
-import{operationsHtml,bindToolOperations}from"./modules/tools-operations.js?v=5.54.0";
-import{toolsDashboardHtml,bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.54.0";
-import{openKnowledgeEntry}from"./modules/tools-knowledge.js?v=5.54.0";
-import{stacksHtml,bindStacks}from"./modules/tools-stacks.js?v=5.54.0";
-import{customToolsButton,bindCustomTools}from"./modules/tools-custom.js?v=5.54.0";
-import{converterView,bindConverter}from"./modules/image-converter.js?v=5.54.0";
-import{esc}from"./lib/dom.js?v=5.54.0";
-import{money,download}from"./lib/format.js?v=5.54.0";
-import{generateQrDataUrl}from"./modules/qr-code.js?v=5.54.0";
+import{initTooltips}from"./lib/data-ui.js?v=5.55.0";
+import{dialog,alertConfirm,alertPrompt,alertError,closeDialog,showValidationMessage,toast as toastLib}from"./lib/alerts.js?v=5.55.0";
+import{getTools,findTool,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,localToolSearch,monthlySaasTotals,refreshToolCockpit,clearToolCockpit}from"./modules/tools-cockpit.js?v=5.55.0";
+import{operationsHtml,bindToolOperations}from"./modules/tools-operations.js?v=5.55.0";
+import{toolsDashboardHtml,bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.55.0";
+import{openKnowledgeEntry}from"./modules/tools-knowledge.js?v=5.55.0";
+import{stacksHtml,bindStacks}from"./modules/tools-stacks.js?v=5.55.0";
+import{customToolsButton,bindCustomTools}from"./modules/tools-custom.js?v=5.55.0";
+import{converterView,bindConverter}from"./modules/image-converter.js?v=5.55.0";
+import{esc}from"./lib/dom.js?v=5.55.0";
+import{money,download}from"./lib/format.js?v=5.55.0";
+import{generateQrDataUrl}from"./modules/qr-code.js?v=5.55.0";
 const toolsProxy=new Proxy([],{get(_,p){const a=getTools();const v=a[p];return typeof v==="function"?v.bind(a):v}}),tools=toolsProxy;
-import{mountFlow}from"./modules/flow-tools.js?v=5.54.0";
-import{mountAiOperations}from"./modules/ai-operations.js?v=5.54.0";
-import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar,clearLocalUserData}from"./modules/session.js?v=5.54.0";
-import{projectSource,projects2View,project2Dialog,bindProjects2}from"./modules/projects.js?v=5.54.0";
-import{bootstrapApp}from"./modules/bootstrap.js?v=5.54.0";
-import{secondBrainView,mountSecondBrain}from"./modules/second-brain.js?v=5.54.0";
-import{financeView,bindFinance}from"./modules/finance.js?v=5.54.0";
-import{getSession,signIn,signUp,signOut,pullCloud,pushCloud,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,addActivity,listFlows,saveFlowDocument,deleteFlowDocument,deleteCloudRecord,deleteCloudFavorite,replaceCloudFavorites,makeCloudId,saveKnowledgeNote,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,searchKnowledgeNotes,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,saveSettings,requestPasswordReset,getInfrastructureStatus,getCurrentModuleAccess,adminListUsers,adminSetUserAccess}from"./services/neon.js?v=5.54.0";
+import{mountFlow}from"./modules/flow-tools.js?v=5.55.0";
+import{mountAiOperations}from"./modules/ai-operations.js?v=5.55.0";
+import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar,clearLocalUserData}from"./modules/session.js?v=5.55.0";
+import{projectSource,projects2View,project2Dialog,bindProjects2}from"./modules/projects.js?v=5.55.0";
+import{bootstrapApp}from"./modules/bootstrap.js?v=5.55.0";
+import{secondBrainView,mountSecondBrain}from"./modules/second-brain.js?v=5.55.0";
+import{financeView,bindFinance}from"./modules/finance.js?v=5.55.0";
+import{getSession,signIn,signUp,signOut,pullCloud,pushCloud,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,addActivity,listFlows,saveFlowDocument,deleteFlowDocument,deleteCloudRecord,deleteCloudFavorite,replaceCloudFavorites,makeCloudId,saveKnowledgeNote,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,searchKnowledgeNotes,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,saveSettings,requestPasswordReset,getInfrastructureStatus,getCurrentModuleAccess,adminListUsers,adminSetUserAccess}from"./services/neon.js?v=5.55.0";
 const $=s=>document.querySelector(s),store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let view="account",category="Todos",financeScope=store.get("td:finance:scope","personal"),financeEntities=[],financeMembers=[],financeAccounts=[],financeMemberFilter=store.get("td:finance:member","me");
 const projects=[
@@ -48,7 +48,7 @@ function saasDashboard(){const totals=monthlySaasTotals(),entries=Object.entries
 function workspaceView(){return stacksHtml()}
 function toolsView(){const cats=["Todos","Favoritos","Recentes","Mais usados",...new Set(tools.map(t=>t.category))],list=filteredTools(""),used=Object.values(state.usage).reduce((a,b)=>a+b,0),top=[...tools].sort((a,b)=>(state.usage[b.id]||0)-(state.usage[a.id]||0))[0];return `${toolsDashboardHtml()}${workspaceView()}${operationsHtml()}<div class="tools-panel-head"><div class="hero"><span class="eyebrow">Biblioteca operacional</span><h1>Ferramentas</h1><p>Seu hub de ferramentas. Encontre rápido, favorite e acesse o que mais usa.</p>${customToolsButton()}</div><div class="tools-overview"><div><small>Biblioteca</small><strong>${tools.length}</strong><span>ferramentas</span></div><div><small>Favoritas</small><strong>${state.favorites.size}</strong><span>atalhos salvos</span></div><div><small>Uso total</small><strong>${used}</strong><span>acessos</span></div><div><small>Mais usada</small><strong class="metric-name">${esc(top?.name||"—")}</strong><span>${top?(state.usage[top.id]||0)+" acessos":"comece a usar"}</span></div></div></div><div class="tools-control-panel"><div class="tool-search-wrap"><span>⌕</span><input class="search" id="toolSearch" placeholder="Buscar ferramenta, categoria ou função..." autocomplete="off"><kbd>/</kbd></div><div class="filters tools-filter-row">${cats.map(c=>`<button class="chip ${c===category?"active":""}" data-cat="${c}">${c}</button>`).join("")}</div></div><div class="tool-result-head"><div><strong id="toolCount">${list.length}</strong><span> ferramentas encontradas</span></div><button id="clearToolFilters">Limpar filtros</button></div><div class="grid tools-grid" id="toolGrid">${list.map(toolCard).join("")}</div><div class="tools-empty" id="toolsEmpty" ${list.length?"hidden":""}><strong>Nenhuma ferramenta encontrada</strong><p>Tente outro termo ou limpe os filtros.</p><button class="primary" id="emptyClearTools">Limpar filtros</button></div>`}
 function filteredTools(q){let list=q?getTools().filter(t=>{const hay=`${t.name} ${t.description} ${t.category} ${(t.tags||[]).map(x=>x.name||x.slug).join(" ")}`.toLowerCase();return hay.includes(q.toLowerCase())}):getTools();if(category==="Favoritos")list=list.filter(t=>state.favorites.has(t.id));else if(category==="Recentes"){const pos=new Map(state.recent.map((id,i)=>[id,i]));list=list.filter(t=>pos.has(t.id)).sort((x,y)=>pos.get(x.id)-pos.get(y.id))}else if(category==="Mais usados")list=list.filter(t=>(state.usage[t.id]||0)>0).sort((x,y)=>(state.usage[y.id]||0)-(state.usage[x.id]||0));else if(category!=="Todos")list=list.filter(t=>t.category===category);return list}
-function projectsView(){return projects2View(state)}
+function projectsView(){return projects2View(state,projects)}
 function qrView(){return `<div class="hero"><span class="eyebrow">Utilitário nativo</span><h1>QR Code</h1><p>Gere um QR Code sem sair do seu workspace.</p></div><div class="qr-layout"><form class="card qr-form" id="qrForm"><label>Texto ou URL</label><input class="search" id="qrText" placeholder="https://..." required><label>Tamanho</label><select id="qrSize"><option>256</option><option selected>512</option><option>768</option><option>1024</option></select><button class="primary">Gerar QR Code</button></form><article class="card qr-preview"><div id="qrOutput"><span>Seu QR aparecerá aqui</span></div><a id="qrDownload" class="primary download-link" hidden download="tools-digital-qr.png">Baixar PNG</a></article></div>`}
 function agentsView(){return `<div id="aiOperationsMount"></div>`}
 function flowView(){return `<div class="flow-page"><div class="hero flow-hero"><span class="eyebrow">Canvas Workspace</span><h1>Fluxo Tools</h1><p>Mapeie ideias, arquitetura, processos e integrações dentro do Tools Digital.</p></div><div id="flowMount"></div></div>`}
@@ -179,7 +179,7 @@ function runCommand(i=commandIndex){const x=commandItems[i];if(!x)return;if(x.ki
 function openCommand(){overlay.hidden=false;input.value="";command();setTimeout(()=>input.focus(),0)}
 function closeCommand(){overlay.hidden=true}
 $("#commandBtn").onclick=openCommand;input.oninput=e=>command(e.target.value);document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand();return}if(overlay.hidden)return;if(e.key==="Escape"){closeCommand();return}if(e.key==="ArrowDown"){e.preventDefault();commandIndex=Math.min(commandIndex+1,commandItems.length-1);paintCommandSelection()}else if(e.key==="ArrowUp"){e.preventDefault();commandIndex=Math.max(commandIndex-1,0);paintCommandSelection()}else if(e.key==="Enter"){e.preventDefault();runCommand()}});overlay.onclick=e=>{if(e.target===overlay)closeCommand()};
-const APP_VERSION="5.54.0";let swRegistration=null,refreshing=false,updatePromptOpen=false;
+const APP_VERSION="5.55.0";let swRegistration=null,refreshing=false,updatePromptOpen=false;
 $("#appVersion").textContent="Tools Digital v"+APP_VERSION;
 async function updatePrompt(worker){if(!worker||updatePromptOpen)return;updatePromptOpen=true;const ok=(await alertConfirm({title:"Nova atualização disponível",text:"Uma nova versão do Tools Digital está pronta para instalar.",icon:"info",showCancelButton:true,confirmButtonText:"Atualizar agora",cancelButtonText:"Depois"})).isConfirmed;if(ok)worker.postMessage({type:"SKIP_WAITING"});updatePromptOpen=false}
 navigator.serviceWorker?.addEventListener?.("message",event=>{if(event.data?.type==="TD_VERSION_ACTIVATED"&&event.data.version===APP_VERSION&&!sessionStorage.getItem("td:version-reloaded:"+APP_VERSION)){sessionStorage.setItem("td:version-reloaded:"+APP_VERSION,"1");location.reload()}});

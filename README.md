@@ -50,6 +50,7 @@ src/
                       ferramentas, cofre, fluxo, IA, conversor etc.)
   services/           neon.js (dados/auth) e jev.js (cliente da IA)
 api/ai/jev/           Função serverless de decisão do JEV
+api/github/           Função serverless que lista os repositórios
 migrations/           Migrations SQL do banco Neon
 scripts/              Scripts utilitários (ex.: seed do catálogo)
 docs/                 Documentação dos módulos
@@ -87,10 +88,34 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 | `DATABASE_URL`     | Script de seed do catálogo                    |
 | `OPENAI_API_KEY`   | Função serverless do JEV (somente servidor)   |
 | `OPENAI_JEV_MODEL` | Modelo usado pelo JEV (opcional)              |
+| `GITHUB_TOKEN`     | Painel de Projetos: incluir repos privados    |
+
+## Painel de Projetos (GitHub)
+
+A tela de Projetos lista os repositórios de `github.com/CarlosDevITT`
+(busca, filtro por linguagem/visibilidade e recentes), vindos da função
+serverless `api/github/repos.js`:
+
+- **Sem `GITHUB_TOKEN`:** só repositórios públicos.
+- **Com `GITHUB_TOKEN`** configurado **no ambiente do deploy** (ex.:
+  variáveis de ambiente da Vercel — nunca no frontend nem no repo): a
+  lista inclui os privados. Use um token fine-grained **somente
+  leitura**, restrito aos repositórios, e rotacione se vazar.
+- **Atenção:** o endpoint não tem autenticação própria; com token, quem
+  souber a URL da função vê a lista (nomes/descrições, inclusive dos
+  privados). A resposta com token não é cacheada em CDN; sem token, tem
+  cache curto de borda.
+- Se a função não existir no deploy (hospedagem só estática), o painel
+  cai para a API pública do GitHub (só públicos; rate limit de
+  60 requisições/hora por IP). A lista fica em cache local por 30 min;
+  o botão **Atualizar** força uma busca nova, e o cache é apagado no
+  logout.
+- Os projetos locais manuais (Neon) continuam na seção "Projetos
+  locais" da mesma tela, com criar/editar/excluir.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.54.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.55.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
