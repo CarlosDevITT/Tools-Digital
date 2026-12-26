@@ -30,7 +30,7 @@ AS $function$
 select coalesce(
   (select role in ('admin', 'master') and active
      from public.user_module_access
-    where user_id = auth.user_id()),
+    where user_id::text = auth.user_id()),
   false)
 $function$;
 
@@ -40,13 +40,13 @@ RETURNS TABLE(user_id uuid, email text, name text, role text, modules text[], ac
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
-select u.id, u.email, u.name,
+select u.id::uuid, u.email, u.name,
        coalesce(a.role, 'user'),
        coalesce(a.modules, '{}'),
        coalesce(a.active, true),
        u."createdAt"
   from public."user" u
-  left join public.user_module_access a on a.user_id = u.id
+  left join public.user_module_access a on a.user_id::text = u.id
  where public.is_admin()
  order by u."createdAt" desc
 $function$;
@@ -73,13 +73,13 @@ begin
           coalesce(p_modules, '{}'),
           coalesce(p_active, true),
           now(),
-          auth.user_id())
+          auth.user_id()::uuid)
   ON CONFLICT (user_id) DO UPDATE
      SET role = excluded.role,
          modules = excluded.modules,
          active = excluded.active,
          updated_at = now(),
-         updated_by = auth.user_id();
+         updated_by = auth.user_id()::uuid;
   return jsonb_build_object('ok', true);
 end
 $function$;
@@ -105,19 +105,19 @@ select jsonb_build_object(
   'email', auth.jwt() ->> 'email',
   'role', coalesce(
     (select role from public.user_module_access
-      where user_id = auth.user_id()),
+      where user_id::text = auth.user_id()),
     'user'),
   'modules', coalesce(
     (select modules from public.user_module_access
-      where user_id = auth.user_id() and active),
+      where user_id::text = auth.user_id() and active),
     '{}'::text[]),
   'capabilities', coalesce(
     (select capabilities from public.user_module_access
-      where user_id = auth.user_id() and active),
+      where user_id::text = auth.user_id() and active),
     '{}'::text[]),
   'active', coalesce(
     (select active from public.user_module_access
-      where user_id = auth.user_id()),
+      where user_id::text = auth.user_id()),
     true),
   'admin', public.is_admin()
 )
