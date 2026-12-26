@@ -17,12 +17,12 @@
 // transação e desfazer exclusão. Restou o mínimo para o escopo funcionar:
 // alternância PF/PJ, filtro de empresa, Minha conta/Família e os campos
 // de empresa/conta/destino no lançamento, quando já existem dados disso.
-import { dialog, alertConfirm, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.55.0";
-import { esc } from "../lib/dom.js?v=5.55.0";
-import { money, monthKey, download } from "../lib/format.js?v=5.55.0";
-import { maskCurrency, enhanceSelect, enhanceDate } from "../lib/forms.js?v=5.55.0";
-import { renderGrid, renderChart } from "../lib/data-ui.js?v=5.55.0";
-import { saveFinanceTransaction, deleteCloudRecord, makeCloudId } from "../services/neon.js?v=5.55.0";
+import { dialog, alertConfirm, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.56.0";
+import { esc } from "../lib/dom.js?v=5.56.0";
+import { money, monthKey, download } from "../lib/format.js?v=5.56.0";
+import { maskCurrency, enhanceSelect, enhanceDate } from "../lib/forms.js?v=5.56.0";
+import { renderGrid, renderChart } from "../lib/data-ui.js?v=5.56.0";
+import { saveFinanceTransaction, deleteCloudRecord, makeCloudId } from "../services/neon.js?v=5.56.0";
 
 // ---------------------------------------------------------------------------
 // Estado da tela (só em memória; nada novo vai para o localStorage)

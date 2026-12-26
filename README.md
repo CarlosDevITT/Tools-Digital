@@ -31,7 +31,9 @@ credenciais, fluxo/diagramas, operações de IA (JEV) e utilitários
   REST + Neon Auth. A camada de dados fica em `src/services/neon.js`.
 - **IA:** uma única função serverless (formato Vercel) em
   `api/ai/jev/decide.js`, que chama a OpenAI com a chave guardada só no
-  servidor. O cliente (`src/services/jev.js`) aplica a política de aprovação
+  servidor. O endpoint exige login (token de sessão do Neon Auth
+  validado no servidor), tem rate limit e validação estrita do payload.
+  O cliente (`src/services/jev.js`) aplica a política de aprovação
   humana para decisões de baixa confiança ou alto impacto.
 
 ## Estrutura
@@ -89,6 +91,7 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 | `OPENAI_API_KEY`   | Função serverless do JEV (somente servidor)   |
 | `OPENAI_JEV_MODEL` | Modelo usado pelo JEV (opcional)              |
 | `GITHUB_TOKEN`     | Painel de Projetos: incluir repos privados    |
+| `NEON_AUTH_URL`    | Opcional: validar sessão no JEV (override)    |
 
 ## Painel de Projetos (GitHub)
 
@@ -113,9 +116,36 @@ serverless `api/github/repos.js`:
 - Os projetos locais manuais (Neon) continuam na seção "Projetos
   locais" da mesma tela, com criar/editar/excluir.
 
+## Segurança
+
+- **JEV (`api/ai/jev/decide.js`):** exige `Authorization: Bearer` com o
+  token de sessão do Neon Auth, validado no servidor (endpoint
+  `get-session` e/ou assinatura JWT via JWKS). Rate limit por IP,
+  payload limitado (32 KB) e validado campo a campo, `route` restrita
+  aos agentes enviados ou `human_review`, erros genéricos sem detalhe
+  da OpenAI. `NEON_AUTH_URL` no deploy só sobrescreve a URL pública do
+  Neon Auth já usada no frontend.
+- **Projetos (`api/github/repos.js`):** rate limit por IP, checagem
+  same-origin e headers de segurança; com `GITHUB_TOKEN` a resposta é
+  `private, no-store`. O endpoint continua sem autenticação própria —
+  ver o aviso na seção do Painel de Projetos.
+- **Acesso por módulo:** fail-closed. Sem acesso carregado ou com conta
+  inativa, usuário comum fica só com a tela de Conta; o master mantém
+  acesso total. O reconhecimento do master por e-mail no frontend é só
+  controle de interface — a proteção real é RLS/RPC no Neon, e remover
+  o e-mail exige antes garantir a role master no banco.
+- **RLS:** `migrations/finance-goals-rls.sql` habilita row level
+  security em `finance_goals` (isolamento por dono). Precisa ser rodada
+  manualmente no SQL Editor do Neon; o cabeçalho do arquivo traz as
+  consultas de conferência.
+- **Catálogo público (`src/data/tools.js`):** links são públicos no
+  repo. Parte deles aponta para workspaces/contas pessoais — decisão
+  pendente do Carlos: manter como está, mover os pessoais para o banco
+  (catálogo na nuvem) ou remover do repo público.
+
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.55.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.56.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

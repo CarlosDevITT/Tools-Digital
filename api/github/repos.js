@@ -9,6 +9,8 @@
 // fine-grained somente leitura, restrito aos repositórios, e rotacione
 // se vazar. Por isso, no modo com token a resposta não é cacheada em
 // CDN compartilhada (private, no-store); sem token, cache curto de borda.
+import { rateLimit, sameOrigin, securityHeaders } from "../_lib/security.js";
+
 const OWNER = "CarlosDevITT";
 
 function lean(repo) {
@@ -31,7 +33,16 @@ function lean(repo) {
 }
 
 export default async function handler(req, res) {
-  if (req.method !== "GET") return res.status(405).json({ error: "method_not_allowed" });
+  // Lote 8: headers de segurança, same-origin e rate limit por IP.
+  // O cache-control definitivo é definido abaixo (no-store com token,
+  // cache curto de borda sem token); aqui entra o padrão seguro.
+  securityHeaders(res);
+  if (req.method !== "GET") {
+    res.setHeader("allow", "GET");
+    return res.status(405).json({ error: "method_not_allowed" });
+  }
+  if (!sameOrigin(req)) return res.status(403).json({ error: "forbidden" });
+  if (!rateLimit(req, res, { key: "github-repos", limit: 60, windowMs: 60 * 1000 })) return;
   const token = process.env.GITHUB_TOKEN || "";
   const headers = {
     accept: "application/vnd.github+json",

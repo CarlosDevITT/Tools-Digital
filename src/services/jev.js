@@ -1,6 +1,9 @@
 // JEV protocol adapter — OpenAI is the intelligence engine.
 // Never expose a OpenAI API key in this PWA.
 // The browser calls your own backend endpoint; backend calls JEV.
+// Lote 8: o endpoint exige login — vai o token fresco da sessão do
+// Neon Auth no Authorization; sem sessão, nem chama (fallback local).
+import { getFreshAuthToken } from "./neon.js?v=5.56.0";
 export const JEV_DECISION_TYPES=Object.freeze({CHOICE:"choice",SCORE:"score",NOUL:"noul"});
 export function buildAgentDecisionState({task,agents=[],project=null}={}){
  return JSON.stringify({task:{title:task?.title||"",description:task?.description||"",priority:task?.priority||"normal"},project:project?.name||null,availableAgents:agents.map(a=>({name:a.name,role:a.role,status:a.status,tools:a.tools}))});
@@ -12,7 +15,9 @@ export function buildAgentQuestions(agents=[]){return[
  {id:"safe_to_continue",type:"noul",question:"É seguro continuar automaticamente sem aprovação humana?"}
 ]}
 export async function requestJevDecision(input,{endpoint="/api/ai/jev/decide",signal}={}){
- const r=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(input),signal});
+ const token=await getFreshAuthToken();
+ if(!token)throw new Error("JEV decision endpoint unavailable (401)");
+ const r=await fetch(endpoint,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:JSON.stringify(input),signal});
  if(!r.ok)throw new Error("JEV decision endpoint unavailable ("+r.status+")");
  return r.json();
 }

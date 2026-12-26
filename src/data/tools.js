@@ -43,7 +43,7 @@ export const tools=[
     "id": "convergence-5",
     "name": "Convergence",
     "category": "IA",
-    "url": "https://proxy.convergence.ai/?_gl=1*1cwcbrh*_gcl_au*MTM5OTUxNzcwNC4xNzQyMDUxODg5*_ga*MTkwMDUxMDAxOS4xNzQyMDUxODg4*_ga_R7C5KYF0K8*MTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjEyNzg3MTI4MTA.*_ga_6CWK5JLJYC*MTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjE2OTkwNDY1NjA.",
+    "url": "https://proxy.convergence.ai/?_gl=1%2A1cwcbrh%2A_gcl_au%2AMTM5OTUxNzcwNC4xNzQyMDUxODg5%2A_ga%2AMTkwMDUxMDAxOS4xNzQyMDUxODg4%2A_ga_R7C5KYF0K8%2AMTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjEyNzg3MTI4MTA.%2A_ga_6CWK5JLJYC%2AMTc0MjA1MTg4NS4xLjAuMTc0MjA1MTg4NS42MC4wLjE2OTkwNDY1NjA.",
     "icon": "CO",
     "description": "Ferramenta do catálogo Tools Digital"
   },
@@ -235,7 +235,7 @@ export const tools=[
     "id": "learningstudio-29",
     "name": "learningstudio",
     "category": "IA",
-    "url": "https://learningstudioai.com/?via=krav&gad_source=1&gclid=CjwKCAiAzvC9BhADEiwAEhtlN5VwICJBs70Kiye4x0tnsUcHdlY5blBcaKRobYMXv89D3UDVaY7cJxoChCsQAvD_BwE",
+    "url": "https://learningstudioai.com/?via=krav&gad_source=1",
     "icon": "LE",
     "description": "Ferramenta do catálogo Tools Digital"
   },
@@ -523,7 +523,7 @@ export const tools=[
     "id": "avasus-65",
     "name": "AVASUS",
     "category": "Educação",
-    "url": "http://www.avasus.ufrn.br/",
+    "url": "https://www.avasus.ufrn.br/",
     "icon": "AV",
     "description": "Ferramenta do catálogo Tools Digital"
   },
@@ -539,7 +539,7 @@ export const tools=[
     "id": "educaweb-67",
     "name": "EducaWeb",
     "category": "Educação",
-    "url": "http://www.educaweb.com.br/",
+    "url": "https://www.educaweb.com.br/",
     "icon": "ED",
     "description": "Ferramenta do catálogo Tools Digital"
   },

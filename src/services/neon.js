@@ -13,6 +13,10 @@ export const neon=createClient({
 export const auth=neon.auth;
 
 let sessionCache=null,familyContextCache=null;export async function getSession(){if(sessionCache)return sessionCache;const {data,error}=await auth.getSession();if(error)throw error;sessionCache=data?.session?data:null;return sessionCache}
+// Token fresco da sessão para chamar as funções serverless próprias
+// (ex.: JEV). Não usa o sessionCache: o JWT do Neon Auth expira em
+// minutos, então cada chamada pede um token válido ao SDK.
+export async function getFreshAuthToken(){try{const {data,error}=await auth.getSession();if(error||!data?.session)return null;sessionCache=data;return data.session.token||data.token||null}catch{return null}}
 export async function signIn(email,password){const r=await auth.signIn.email({email,password,rememberMe:true});if(r.error)throw r.error;sessionCache=null;familyContextCache=null;return r.data}
 export async function signUp(name,email,password){const r=await auth.signUp.email({name,email,password});if(r.error)throw r.error;sessionCache=null;familyContextCache=null;return r.data}
 export async function signOut(){const r=await auth.signOut();sessionCache=null;familyContextCache=null;if(r?.error)throw r.error}

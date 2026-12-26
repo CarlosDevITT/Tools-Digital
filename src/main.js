@@ -1,24 +1,24 @@
-import{initTooltips}from"./lib/data-ui.js?v=5.55.0";
-import{dialog,alertConfirm,alertPrompt,alertError,closeDialog,showValidationMessage,toast as toastLib}from"./lib/alerts.js?v=5.55.0";
-import{getTools,findTool,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,localToolSearch,monthlySaasTotals,refreshToolCockpit,clearToolCockpit}from"./modules/tools-cockpit.js?v=5.55.0";
-import{operationsHtml,bindToolOperations}from"./modules/tools-operations.js?v=5.55.0";
-import{toolsDashboardHtml,bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.55.0";
-import{openKnowledgeEntry}from"./modules/tools-knowledge.js?v=5.55.0";
-import{stacksHtml,bindStacks}from"./modules/tools-stacks.js?v=5.55.0";
-import{customToolsButton,bindCustomTools}from"./modules/tools-custom.js?v=5.55.0";
-import{converterView,bindConverter}from"./modules/image-converter.js?v=5.55.0";
-import{esc}from"./lib/dom.js?v=5.55.0";
-import{money,download}from"./lib/format.js?v=5.55.0";
-import{generateQrDataUrl}from"./modules/qr-code.js?v=5.55.0";
+import{initTooltips}from"./lib/data-ui.js?v=5.56.0";
+import{dialog,alertConfirm,alertPrompt,alertError,closeDialog,showValidationMessage,toast as toastLib}from"./lib/alerts.js?v=5.56.0";
+import{getTools,findTool,getStacks,getQuickLinks,getChecklists,getKnowledgeIndex,localToolSearch,monthlySaasTotals,refreshToolCockpit,clearToolCockpit}from"./modules/tools-cockpit.js?v=5.56.0";
+import{operationsHtml,bindToolOperations}from"./modules/tools-operations.js?v=5.56.0";
+import{toolsDashboardHtml,bindToolsDashboard}from"./modules/tools-dashboard.js?v=5.56.0";
+import{openKnowledgeEntry}from"./modules/tools-knowledge.js?v=5.56.0";
+import{stacksHtml,bindStacks}from"./modules/tools-stacks.js?v=5.56.0";
+import{customToolsButton,bindCustomTools}from"./modules/tools-custom.js?v=5.56.0";
+import{converterView,bindConverter}from"./modules/image-converter.js?v=5.56.0";
+import{esc}from"./lib/dom.js?v=5.56.0";
+import{money,download}from"./lib/format.js?v=5.56.0";
+import{generateQrDataUrl}from"./modules/qr-code.js?v=5.56.0";
 const toolsProxy=new Proxy([],{get(_,p){const a=getTools();const v=a[p];return typeof v==="function"?v.bind(a):v}}),tools=toolsProxy;
-import{mountFlow}from"./modules/flow-tools.js?v=5.55.0";
-import{mountAiOperations}from"./modules/ai-operations.js?v=5.55.0";
-import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar,clearLocalUserData}from"./modules/session.js?v=5.55.0";
-import{projectSource,projects2View,project2Dialog,bindProjects2}from"./modules/projects.js?v=5.55.0";
-import{bootstrapApp}from"./modules/bootstrap.js?v=5.55.0";
-import{secondBrainView,mountSecondBrain}from"./modules/second-brain.js?v=5.55.0";
-import{financeView,bindFinance}from"./modules/finance.js?v=5.55.0";
-import{getSession,signIn,signUp,signOut,pullCloud,pushCloud,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,addActivity,listFlows,saveFlowDocument,deleteFlowDocument,deleteCloudRecord,deleteCloudFavorite,replaceCloudFavorites,makeCloudId,saveKnowledgeNote,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,searchKnowledgeNotes,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,saveSettings,requestPasswordReset,getInfrastructureStatus,getCurrentModuleAccess,adminListUsers,adminSetUserAccess}from"./services/neon.js?v=5.55.0";
+import{mountFlow}from"./modules/flow-tools.js?v=5.56.0";
+import{mountAiOperations}from"./modules/ai-operations.js?v=5.56.0";
+import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar,clearLocalUserData}from"./modules/session.js?v=5.56.0";
+import{projectSource,projects2View,project2Dialog,bindProjects2}from"./modules/projects.js?v=5.56.0";
+import{bootstrapApp}from"./modules/bootstrap.js?v=5.56.0";
+import{secondBrainView,mountSecondBrain}from"./modules/second-brain.js?v=5.56.0";
+import{financeView,bindFinance}from"./modules/finance.js?v=5.56.0";
+import{getSession,signIn,signUp,signOut,pullCloud,pushCloud,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,addActivity,listFlows,saveFlowDocument,deleteFlowDocument,deleteCloudRecord,deleteCloudFavorite,replaceCloudFavorites,makeCloudId,saveKnowledgeNote,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,searchKnowledgeNotes,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,saveSettings,requestPasswordReset,getInfrastructureStatus,getCurrentModuleAccess,adminListUsers,adminSetUserAccess}from"./services/neon.js?v=5.56.0";
 const $=s=>document.querySelector(s),store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let view="account",category="Todos",financeScope=store.get("td:finance:scope","personal"),financeEntities=[],financeMembers=[],financeAccounts=[],financeMemberFilter=store.get("td:finance:member","me");
 const projects=[
@@ -29,6 +29,10 @@ const projects=[
 const normalizeIds=items=>(items||[]).map(x=>({...x,id:/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x.id||"")?x.id:makeCloudId()}));
 function syncLabel(){if(!navigator.onLine)return["Offline","offline"];if(state.syncing)return["Sincronizando…","syncing"];if(store.get("td:sync:pending",false))return["Sincronização pendente","pending"];return["Sincronizado","synced"]}
 function paintSyncStatus(){const el=$("#syncStatus");if(!el)return;const [label,status]=syncLabel();el.className="sync-status "+status;el.innerHTML=`<i></i><span>${label}</span>`}
+// RISCO CONHECIDO (Lote 8): o master ainda é reconhecido por este e-mail
+// hardcoded no frontend. Isso é só controle de interface — a proteção
+// real é RLS/RPC no Neon. Remover exige plano de acesso no banco
+// (role master garantida via current_module_access) antes de tirar daqui.
 const MASTER_EMAIL="carlosdomingos93@gmail.com";
 const state={favorites:new Set(store.get("td:favorites",[])),recent:store.get("td:recent",[]),usage:store.get("td:usage",{}),notes:normalizeIds(store.get("td:notes",[])),transactions:normalizeIds(store.get("td:transactions",[])),activity:store.get("td:activity",[]),session:null,syncing:false,profile:null,workspaces:[],cloudProjects:[],cloudActivity:[],cloudFlows:[],settings:store.get("td:settings",{activeWorkspace:"",autoSync:true}),infrastructure:store.get("td:infra",null),access:null,adminUsers:[]};
 let syncTimer=null;
@@ -58,7 +62,10 @@ const NAV_ITEMS=[["dashboard",navIcon("dashboard"),"Dashboard"],["tools",navIcon
 const DEFAULT_NAV_ORDER=NAV_ITEMS.map(x=>x[0]);
 const ACCESS_MODULES=NAV_ITEMS.map(x=>x[0]);
 function isMaster(){const email=(state.session?.user?.email||state.access?.email||"").toLowerCase();return(state.access?.role==="master"&&state.access?.active!==false)||email===MASTER_EMAIL}
-function allowedModules(){if(!state.session)return["account"];if(state.access==null)return ACCESS_MODULES;if(isMaster())return ACCESS_MODULES;const list=Array.isArray(state.access?.modules)?state.access.modules:["account"];return ACCESS_MODULES.filter(id=>list.includes(id))}
+// Fail-closed (Lote 8): sem acesso carregado (null) ou conta inativa,
+// usuário comum fica só com "account" — nada de liberar tudo. O master
+// continua com acesso total para não trancar o Carlos se a RPC falhar.
+function allowedModules(){if(!state.session)return["account"];if(isMaster())return ACCESS_MODULES;if(state.access==null||state.access.active===false)return["account"];const list=Array.isArray(state.access?.modules)?state.access.modules:["account"];return ACCESS_MODULES.filter(id=>list.includes(id))}
 function canAccess(id){return id==="account"||allowedModules().includes(id)}
 function adminUsersPanel(){if(!isMaster())return"";const rows=state.adminUsers||[];return `<section class="card settings-card settings-panel" data-settings-panel="admin"><div class="settings-section-title"><div><span class="settings-kicker">MASTER / ADM</span><h2>Gestão de usuários</h2><p>Controle os módulos disponíveis para cada conta.</p></div><button class="ghost-action" id="adminRefreshUsers">Atualizar</button></div><div class="admin-users-list">${rows.length?rows.map(u=>`<article class="admin-user-row"><div class="admin-user-avatar">${esc((u.name||u.email||"U").slice(0,1).toUpperCase())}</div><div class="admin-user-copy"><strong>${esc(u.name||"Usuário")}</strong><small>${esc(u.email||"")}</small><span>${u.role==="master"?"MASTER":u.role==="admin"?"ADMIN":"USUÁRIO"} · ${u.active?"Ativo":"Bloqueado"} · ${(u.modules||[]).length} módulos</span></div><button type="button" class="ghost-action" data-admin-user="${u.user_id}">${u.role==="master"?"Visualizar":"Gerenciar"}</button></article>`).join(""):'<div class="settings-empty">Nenhum usuário encontrado.</div>'}</div></section>`}
 async function loadAdminUsers(){if(!isMaster()){state.adminUsers=[];return}try{state.adminUsers=await adminListUsers()}catch(e){console.warn("Admin users:",e);state.adminUsers=[]}}
@@ -179,7 +186,7 @@ function runCommand(i=commandIndex){const x=commandItems[i];if(!x)return;if(x.ki
 function openCommand(){overlay.hidden=false;input.value="";command();setTimeout(()=>input.focus(),0)}
 function closeCommand(){overlay.hidden=true}
 $("#commandBtn").onclick=openCommand;input.oninput=e=>command(e.target.value);document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand();return}if(overlay.hidden)return;if(e.key==="Escape"){closeCommand();return}if(e.key==="ArrowDown"){e.preventDefault();commandIndex=Math.min(commandIndex+1,commandItems.length-1);paintCommandSelection()}else if(e.key==="ArrowUp"){e.preventDefault();commandIndex=Math.max(commandIndex-1,0);paintCommandSelection()}else if(e.key==="Enter"){e.preventDefault();runCommand()}});overlay.onclick=e=>{if(e.target===overlay)closeCommand()};
-const APP_VERSION="5.55.0";let swRegistration=null,refreshing=false,updatePromptOpen=false;
+const APP_VERSION="5.56.0";let swRegistration=null,refreshing=false,updatePromptOpen=false;
 $("#appVersion").textContent="Tools Digital v"+APP_VERSION;
 async function updatePrompt(worker){if(!worker||updatePromptOpen)return;updatePromptOpen=true;const ok=(await alertConfirm({title:"Nova atualização disponível",text:"Uma nova versão do Tools Digital está pronta para instalar.",icon:"info",showCancelButton:true,confirmButtonText:"Atualizar agora",cancelButtonText:"Depois"})).isConfirmed;if(ok)worker.postMessage({type:"SKIP_WAITING"});updatePromptOpen=false}
 navigator.serviceWorker?.addEventListener?.("message",event=>{if(event.data?.type==="TD_VERSION_ACTIVATED"&&event.data.version===APP_VERSION&&!sessionStorage.getItem("td:version-reloaded:"+APP_VERSION)){sessionStorage.setItem("td:version-reloaded:"+APP_VERSION,"1");location.reload()}});
