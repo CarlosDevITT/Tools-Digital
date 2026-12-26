@@ -1,6 +1,6 @@
-import{getTools,getChecklists,refreshToolCockpit}from"./tools-cockpit.js?v=5.50.0";
-import{saveToolChecklistTemplate,startToolChecklist,setToolChecklistItem,listToolChecklistRuns,getActiveToolChecklistRun,completeToolChecklistRun,deleteToolChecklistTemplate}from"../services/neon.js?v=5.50.0";
-import{esc}from"../lib/dom.js?v=5.50.0";
+import{getTools,getChecklists,refreshToolCockpit}from"./tools-cockpit.js?v=5.51.0";
+import{saveToolChecklistTemplate,startToolChecklist,setToolChecklistItem,listToolChecklistRuns,getActiveToolChecklistRun,completeToolChecklistRun,deleteToolChecklistTemplate}from"../services/neon.js?v=5.51.0";
+import{esc}from"../lib/dom.js?v=5.51.0";
 const toolName=id=>getTools().find(t=>t.id===id)?.name||"Geral";
 const toolOptions=id=>'<option value="">Sem ferramenta</option>'+getTools().map(t=>`<option value="${esc(t.id)}" ${id===t.id?"selected":""}>${esc(t.name)}</option>`).join("");
 export async function checklistDialog(notify=()=>{}){const list=getChecklists();const r=await Swal.fire({title:"SOP / Checklists 2.0",width:820,html:`<div class="ops-modal-list">${list.map(x=>`<button data-sop="${x.id}"><b>${esc(x.title)}</b><small>${esc(toolName(x.tool_id))} · ${x.tool_checklist_items?.length||0} etapas</small></button>`).join("")||"<p>Nenhum procedimento ainda.</p>"}</div>`,showCancelButton:true,confirmButtonText:"Novo SOP",cancelButtonText:"Fechar",background:"#080808",color:"#fff",didOpen:()=>document.querySelectorAll("[data-sop]").forEach(b=>b.onclick=async()=>{Swal.close();await sopActions(list.find(x=>x.id===b.dataset.sop),notify)})});if(r.isConfirmed)await sopEditor(null,notify)}

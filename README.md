@@ -10,6 +10,10 @@ credenciais, fluxo/diagramas, operações de IA (JEV) e utilitários
 
 - **Frontend:** HTML, CSS e JavaScript puro (vanilla), sem framework e sem
   bundler. ES modules carregados direto pelo navegador.
+- **Design system:** tokens únicos no topo do `styles.css`
+  (cores, espaçamento, raios, layout); os temas black/light/navy
+  só redefinem tokens. Container centralizado via `.view`
+  (`.view--full` para telas full-bleed, ex.: Fluxo Tools).
 - **PWA:** `manifest.json` + service worker (`sw.js`) com cache versionado e
   funcionamento offline.
 - **Dados:** o navegador fala direto com o **Neon** (Postgres) via Data API
@@ -75,7 +79,7 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.49.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.51.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

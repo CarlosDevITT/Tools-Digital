@@ -1,7 +1,7 @@
-import{saveFinanceTransaction,deleteCloudRecord,makeCloudId}from"../services/neon.js?v=5.50.0";
+import{saveFinanceTransaction,deleteCloudRecord,makeCloudId}from"../services/neon.js?v=5.51.0";
 
-import{esc}from"../lib/dom.js?v=5.50.0";
-import{money}from"../lib/format.js?v=5.50.0";
+import{esc}from"../lib/dom.js?v=5.51.0";
+import{money}from"../lib/format.js?v=5.51.0";
 const TYPES={electricity:{icon:"⚡",label:"Luz"},water:{icon:"💧",label:"Água"},rent:{icon:"⌂",label:"Aluguel"},internet:{icon:"⌁",label:"Internet"},condo:{icon:"▦",label:"Condomínio"},other:{icon:"●",label:"Outra"}};
 const isFixed=t=>t?.metadata?.fixedBill===true;
 const bills=state=>(state.transactions||[]).filter(t=>(t.financeScope||"personal")==="personal"&&isFixed(t));

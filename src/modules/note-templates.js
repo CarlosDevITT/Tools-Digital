@@ -1,4 +1,4 @@
-import{esc as ea}from"../lib/dom.js?v=5.50.0";
+import{esc as ea}from"../lib/dom.js?v=5.51.0";
 export const NOTE_TYPES={concept:{label:"Conceito",icon:"◇"},book:{label:"Livro",icon:"▤"},event:{label:"Evento",icon:"◷"},project:{label:"Projeto",icon:"◆"},moc:{label:"Hub / MOC",icon:"⌘"}};
 export function defaultProperties(type="concept"){if(type==="book")return{author:"",readingStatus:"quero-ler",rating:""};if(type==="event")return{date:"",location:""};if(type==="project")return{status:"active",projectId:""};if(type==="moc")return{autoType:"",autoTag:""};return{}}
 export function templateFor(type="concept"){const p=defaultProperties(type);const body=type==="book"?"## Resumo\n\n## Ideias principais\n\n## Citações\n":type==="event"?"## Contexto\n\n## Aprendizados\n\n## Próximas ações\n":type==="project"?"## Objetivo\n\n## Decisões\n\n## Próximos passos\n":type==="moc"?"## Índice\n\nUse este hub para conectar notas relacionadas.\n":"## Ideia\n\n## Conexões\n";return{type,properties:p,body}}
