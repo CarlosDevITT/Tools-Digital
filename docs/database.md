@@ -104,7 +104,7 @@ Rodar manualmente no SQL Editor do Neon (produção), nesta ordem:
 7. `migrations/access-rpcs.sql` — aplicada em 2026-12-26:
    cria `is_admin()` (não existia) e alinha as 5 RPCs de acesso
    ao contrato do código.
-8. `migrations/checklist-runs-created-at.sql` — **pendente**:
+8. `migrations/checklist-runs-created-at.sql` — aplicada em 2026-12-26:
    o banco real tem `tool_checklist_runs` sem `created_at`
    (42703 em 2026-12-26; o código já ordena por `updated_at`).
    Idempotente, com backfill a partir de `updated_at`.
