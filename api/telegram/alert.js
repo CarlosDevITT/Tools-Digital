@@ -49,13 +49,45 @@ export default async function handler(req, res) {
   const auth = await requireNeonAuth(req);
   if (!auth) return res.status(401).json({ error: "unauthorized" });
 
-  const botToken = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
-  const chatId = String(process.env.TELEGRAM_CHAT_ID || "").trim();
+  // Normaliza sujeira comum de colagem nas variáveis do deploy:
+  // aspas ao redor, espaços/quebras nas pontas (e internos no token),
+  // prefixo "bot" colado, "NOME=valor" e até a URL do getUpdates com o
+  // token dentro. Nunca devolve valor: o detail diz só QUAL variável
+  // está inválida, em termos genéricos.
+  const unquote = (value) => {
+    let v = String(value || "").trim();
+    while (v.length >= 2 && ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'")))) {
+      v = v.slice(1, -1).trim();
+    }
+    return v;
+  };
+  const normalizeToken = (value) => {
+    let v = unquote(value).replace(/\s+/g, "");
+    v = v.replace(/^TELEGRAM_BOT_TOKEN=/i, "");
+    v = unquote(v);
+    const found = v.match(/\d+:[A-Za-z0-9_-]{20,}/);
+    if (found) return found[0];
+    return v.replace(/^bot(?=\d)/i, "");
+  };
+  const normalizeChatId = (value) => {
+    let v = unquote(value).replace(/\s+/g, "");
+    v = v.replace(/^TELEGRAM_CHAT_ID=/i, "");
+    v = unquote(v);
+    const found = v.match(/-?\d+/);
+    return found && /^[^\d-]*-?\d+[^\d]*$/.test(v) ? found[0] : v;
+  };
+  const botToken = normalizeToken(process.env.TELEGRAM_BOT_TOKEN);
+  const chatId = normalizeChatId(process.env.TELEGRAM_CHAT_ID);
   // Formato esperado: token "<id>:<segredo>" do BotFather e chat id
   // numérico (negativo em grupos). Fora disso, trata como não configurado
   // em vez de montar URL com valor estranho.
-  if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(botToken) || !/^-?\d+$/.test(chatId)) {
-    return res.status(503).json({ error: "telegram_not_configured" });
+  const detail = !botToken ? "token_missing"
+    : !/^\d+:[A-Za-z0-9_-]{20,}$/.test(botToken) ? "token_format"
+    : !chatId ? "chat_id_missing"
+    : !/^-?\d+$/.test(chatId) ? "chat_id_format"
+    : null;
+  if (detail) {
+    return res.status(503).json({ error: "telegram_not_configured", detail });
   }
 
   const parsed = parseBody(req);

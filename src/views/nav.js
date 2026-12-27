@@ -1,5 +1,5 @@
 // Navegação e acesso por módulo (extraído do main.js).
-import{$}from"../lib/dom.js?v=5.71.0";
+import{$}from"../lib/dom.js?v=5.71.1";
 export function createNav(ctx){
 const {state,goTo}=ctx;
 // RISCO CONHECIDO (Lote 8): o master ainda é reconhecido por este e-mail

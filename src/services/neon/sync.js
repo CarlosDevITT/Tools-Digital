@@ -1,7 +1,7 @@
-import {neon,getSession,validUuid,fetchAll,upsertRows,isPermanentSyncError} from "./client.js?v=5.71.0";
-import {flushCloudDeletions,forgetCloudDeletion} from "./sync-queue.js?v=5.71.0";
-import {noteRow} from "./notes.js?v=5.71.0";
-import {txRow} from "./finance.js?v=5.71.0";
+import {neon,getSession,validUuid,fetchAll,upsertRows,isPermanentSyncError} from "./client.js?v=5.71.1";
+import {flushCloudDeletions,forgetCloudDeletion} from "./sync-queue.js?v=5.71.1";
+import {noteRow} from "./notes.js?v=5.71.1";
+import {txRow} from "./finance.js?v=5.71.1";
 
 export async function pullCloud(){
  const s=await getSession();if(!s)return null;

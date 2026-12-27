@@ -5,8 +5,8 @@
 // variáveis configuradas, retorna { ok:false, configured:false } sem
 // quebrar nada. Gatilhos automáticos falham em silêncio (console.warn);
 // só o teste manual em Configurações mostra o resultado.
-import { getFreshAuthToken } from "./neon.js?v=5.71.0";
-import { money } from "../lib/format.js?v=5.71.0";
+import { getFreshAuthToken } from "./neon.js?v=5.71.1";
+import { money } from "../lib/format.js?v=5.71.1";
 
 // Preferências em state.settings.telegram (sincronizam com a conta).
 // Lidas do cache local para os gatilhos não dependerem de ctx.
@@ -25,9 +25,9 @@ export function telegramPrefs() {
 }
 
 export async function sendTelegramAlert(title, message, { manual = false } = {}) {
-  const fail = (error, configured) => {
-    if (!manual) console.warn("Telegram:", error);
-    return { ok: false, error, configured };
+  const fail = (error, configured, detail) => {
+    if (!manual) console.warn("Telegram:", error, detail || "");
+    return { ok: false, error, configured, detail };
   };
   try {
     const token = await getFreshAuthToken();
@@ -51,7 +51,12 @@ export async function sendTelegramAlert(title, message, { manual = false } = {})
     if (r.ok) return { ok: true, configured: true };
     // 404 = função não existe neste deploy (hospedagem só estática);
     // 503 = função existe, variáveis do Telegram não configuradas.
-    if (r.status === 404 || r.status === 503) return fail("not_configured", false);
+    // O detail (token_missing/token_format/chat_id_missing/chat_id_format)
+    // diz qual variável corrigir, sem expor valor nenhum.
+    if (r.status === 404 || r.status === 503) {
+      const data = await r.json().catch(() => null);
+      return fail("not_configured", false, data?.detail);
+    }
     return fail("unavailable_" + r.status, undefined);
   } catch {
     return fail("network", undefined);
