@@ -10,7 +10,7 @@ export function money(cents) {
 }
 
 // Valor DIRETO (não centavos) -> moeda. Era o money() de
-// tools-service-orders (BRL) e de tools-dashboard (moeda variável,
+// tools-service-orders (BRL) e do resumo SaaS (moeda variável,
 // assinatura money(currency, value) — aqui a ordem é (value, currency)).
 export function moneyValue(value, currency = "BRL") {
   return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: currency || "BRL" });

@@ -73,11 +73,15 @@ Os arquivos da raiz (`index.html`, `styles.css`, `sw.js`,
 Pages serve o site a partir dela e o service worker precisa estar no
 escopo raiz. Não mova esses arquivos para subpastas.
 
-## Ferramentas (catálogo/cockpit)
+## Ferramentas
 
-- **KPIs clicáveis** no topo da biblioteca: total, favoritas, recentes,
-  personalizadas e custo SaaS mensal normalizado (quando cadastrado);
-  clicar aplica o filtro correspondente.
+Tela simples (v5.70.0): título, resumo em uma linha (total,
+personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
+atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
+rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
+operação (CRUD de stacks incluído). Sem cockpit operacional nem
+indicadores duplicados na página.
+
 - **Busca** por nome, descrição, categoria e tags, sem acento, com
   relevância e termo destacado no card; **ordenação** por relevância,
   mais usadas, recentes ou nome; filtros **só favoritas**,
@@ -90,8 +94,8 @@ escopo raiz. Não mova esses arquivos para subpastas.
   no campo ícone) ou iniciais com cor derivada do nome, badges de
   categoria/personalizada/login/custo SaaS, ações Abrir/Copiar
   login/Notas/Editar e uso. A grade repinta sem re-render da tela,
-  mantendo busca e foco; cockpit, fila offline e aliases `personal-*`
-  seguem como estavam.
+  mantendo busca e foco; sync do catálogo, fila offline e aliases
+  `personal-*` seguem como estavam.
 
 ## Performance (v5.68.0)
 
@@ -278,7 +282,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.69.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.70.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

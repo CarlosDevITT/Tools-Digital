@@ -1,22 +1,19 @@
-// Tela de Ferramentas (extraído do main.js).
-// Catálogo/cockpit: KPIs clicáveis, busca com relevância e destaque,
-// ordenação, filtros (favoritas/custom/com login), agrupar por
-// categoria e destaques de recentes/favoritas sem busca. A repintura
-// é só da grade (sem re-render da tela), preservando busca/foco e o
-// estado do cockpit operacional acima. Preferências de ordenação/
-// filtros ficam em td:tools:prefs (local, sem dado sensível).
-import { getTools, localToolSearch, monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.69.0";
-import { operationsHtml } from "../modules/tools-operations.js?v=5.69.0";
-import { toolsDashboardHtml } from "../modules/tools-dashboard.js?v=5.69.0";
-import { customToolsButton } from "../modules/tools-custom.js?v=5.69.0";
-import { esc, $, debounce } from "../lib/dom.js?v=5.69.0";
-import { moneyValue } from "../lib/format.js?v=5.69.0";
+// Tela de Ferramentas — simples (v5.70.0): título + resumo em uma
+// linha, atalhos compactos das operações (Stacks, KB, SOPs, Links,
+// Cofre, OS — abrem diálogos), busca/filtros, recentes/favoritas e
+// grade. Sem cockpit operacional nem indicadores duplicados.
+// Repintura só da grade; preferências em td:tools:prefs (local).
+import { getTools, localToolSearch, monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.70.0";
+import { operationsShortcutsHtml } from "../modules/tools-operations.js?v=5.70.0";
+import { customToolsButton } from "../modules/tools-custom.js?v=5.70.0";
+import { esc, $, debounce } from "../lib/dom.js?v=5.70.0";
+import { moneyValue } from "../lib/format.js?v=5.70.0";
 
 const SORTS = [["relevance", "Relevância"], ["usage", "Mais usadas"], ["recent", "Recentes"], ["name", "Nome A–Z"]];
 const isCustom = t => t.kind === "custom_link" || t.kind === "internal_system";
 
 export function createToolsView(ctx) {
-  const { state, store, tools, toolCard, openTool, getCategory, setCategory, getView, replaceCloudFavorites, refreshSyncPendingFlag, workspaceView, rebindToolCards } = ctx;
+  const { state, store, tools, toolCard, openTool, getCategory, setCategory, getView, replaceCloudFavorites, refreshSyncPendingFlag, rebindToolCards } = ctx;
   const prefs = { sort: "relevance", group: false, fav: false, custom: false, login: false, ...(store.get("td:tools:prefs", {}) || {}) };
   let query = "", slashBound = false;
   const savePrefs = () => store.set("td:tools:prefs", prefs);
@@ -57,27 +54,20 @@ export function createToolsView(ctx) {
     return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR")).map(([cat, items]) =>
       `<section class="tools-group"><div class="tools-group-head"><h3>${esc(cat)}</h3><span>${items.length}</span></div><div class="grid tools-grid">${items.map(t => toolCard(t, query)).join("")}</div></section>`).join("");
   }
-  function kpisHtml() {
+  function summaryHtml() {
     const all = getTools(), custom = all.filter(isCustom).length;
-    const recentCount = state.recent.filter(id => all.some(t => t.id === id)).length;
     const saas = Object.entries(monthlySaasTotals());
-    const saasText = saas.length ? saas.map(([c, v]) => moneyValue(v, c)).join(" + ") : "—";
-    const kpi = (action, label, value, sub, active) => `<button type="button" class="tools-kpi${active ? " active" : ""}" data-tools-kpi="${action}" aria-pressed="${!!active}"><small>${label}</small><strong>${esc(String(value))}</strong><span>${esc(sub)}</span></button>`;
-    return `<div class="tools-overview">
-      ${kpi("all", "Biblioteca", all.length, "ferramentas", !hasFilters())}
-      ${kpi("fav", "Favoritas", state.favorites.size, "atalhos salvos", prefs.fav || getCategory() === "Favoritos")}
-      ${kpi("recent", "Recentes", recentCount, "usadas por último", getCategory() === "Recentes")}
-      ${kpi("custom", "Personalizadas", custom, "suas ferramentas", prefs.custom)}
-      ${kpi("saas", "SaaS mensal", saasText, saas.length ? "custo normalizado" : "sem custo cadastrado", false)}
-    </div>`;
+    const parts = [`${all.length} ferramentas`, `${custom} personalizadas`];
+    if (saas.length) parts.push("SaaS " + saas.map(([c, v]) => moneyValue(v, c)).join(" + ") + "/mês");
+    return parts.join(" · ");
   }
   function toolsView() {
     const cats = ["Todos", "Favoritos", "Recentes", "Mais usados", ...new Set(tools.map(t => t.category))];
     const counts = new Map(); for (const t of getTools()) counts.set(t.category, (counts.get(t.category) || 0) + 1);
     const list = filteredTools(query);
     const toggle = (key, label) => `<button type="button" class="chip tools-toggle${prefs[key] ? " active" : ""}" data-tools-toggle="${key}" aria-pressed="${prefs[key]}">${label}</button>`;
-    return `${toolsDashboardHtml()}${workspaceView()}${operationsHtml()}
-    <div class="tools-panel-head"><div class="hero"><span class="eyebrow">Biblioteca operacional</span><h1>Ferramentas</h1><p>Seu hub de ferramentas. Encontre rápido, favorite e acesse o que mais usa.</p>${customToolsButton()}</div>${kpisHtml()}</div>
+    return `<div class="tools-head"><div><h1>Ferramentas</h1><p class="tools-summary">${esc(summaryHtml())}</p></div>${customToolsButton()}</div>
+    ${operationsShortcutsHtml()}
     <div class="tools-control-panel">
       <div class="tool-search-wrap"><span>⌕</span><input class="search" id="toolSearch" placeholder="Buscar nome, descrição, categoria ou tag..." autocomplete="off" value="${esc(query)}"><kbd>/</kbd></div>
       <div class="filters tools-filter-row">${cats.map(c => `<button class="chip ${c === getCategory() ? "active" : ""}" data-cat="${esc(c)}">${esc(c)}${counts.has(c) ? ` <small>${counts.get(c)}</small>` : ""}</button>`).join("")}</div>
@@ -106,7 +96,6 @@ export function createToolsView(ctx) {
       summary.textContent = parts.length ? " · " + parts.join(" · ") : "";
     }
     document.querySelectorAll("[data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === getCategory()));
-    document.querySelectorAll("[data-tools-kpi]").forEach(b => { const a = b.dataset.toolsKpi; const on = a === "all" ? !hasFilters() : a === "fav" ? (prefs.fav || getCategory() === "Favoritos") : a === "custom" ? prefs.custom : a === "recent" ? getCategory() === "Recentes" : false; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
     document.querySelectorAll("[data-tools-toggle]").forEach(b => { const on = !!prefs[b.dataset.toolsToggle]; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on); });
     rebindToolCards?.();
   }
@@ -129,18 +118,7 @@ export function createToolsView(ctx) {
         store.set("td:favorites", [...state.favorites]); store.set("td:sync:pending", true);
         replaceCloudFavorites([...state.favorites]).then(() => refreshSyncPendingFlag()).catch(err => { console.warn("Favorite sync:", err); store.set("td:sync:pending", true); });
         paintTools();
-        const kpi = document.querySelector('[data-tools-kpi="fav"] strong'); if (kpi) kpi.textContent = state.favorites.size;
         return;
-      }
-      const kpi = e.target.closest("[data-tools-kpi]");
-      if (kpi) {
-        const action = kpi.dataset.toolsKpi;
-        if (action === "all") return clearFilters();
-        if (action === "fav") { prefs.fav = !prefs.fav; }
-        else if (action === "custom") { prefs.custom = !prefs.custom; }
-        else if (action === "recent") { setCategory(getCategory() === "Recentes" ? "Todos" : "Recentes"); }
-        else if (action === "saas") { document.querySelector(".ops-dash-saas")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-        savePrefs(); paintTools(); return;
       }
       const toggleBtn = e.target.closest("[data-tools-toggle]");
       if (toggleBtn) { const key = toggleBtn.dataset.toolsToggle; prefs[key] = !prefs[key]; savePrefs(); paintTools(); return; }
