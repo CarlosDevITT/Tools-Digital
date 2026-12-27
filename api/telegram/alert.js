@@ -8,6 +8,9 @@
 // - POST only, same-origin, rate limit por IP, payload pequeno validado.
 // - Título/mensagem escapados antes do parse_mode HTML do Telegram.
 // - Erros genéricos: sem detalhe do Telegram/runtime para o cliente.
+//   O 502 traz só um detail de uma lista fechada (token recusado, chat
+//   não encontrado, bot bloqueado...) para o teste manual dizer o que
+//   corrigir — nunca token, chat id ou description bruta.
 import { rateLimit, requireNeonAuth, sameOrigin, securityHeaders } from "../_lib/security.js";
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -115,11 +118,22 @@ export default async function handler(req, res) {
     });
     const data = await r.json().catch(() => null);
     if (!r.ok || data?.ok !== true) {
-      return res.status(502).json({ error: "telegram_unavailable" });
+      // Mapeia o erro do Telegram para um detail genérico e seguro.
+      // A description bruta nunca sai daqui (pode citar chat/token).
+      const code = Number(data?.error_code) || r.status;
+      const description = String(data?.description || "").toLowerCase();
+      const detail = code === 401 ? "telegram_unauthorized"
+        : code === 403 || description.includes("blocked") ? "telegram_bot_blocked"
+        : code === 400 && (description.includes("chat not found")
+          || description.includes("can't initiate")
+          || description.includes("bot was kicked")) ? "telegram_chat_not_found"
+        : code === 400 ? "telegram_bad_request"
+        : "telegram_unavailable";
+      return res.status(502).json({ error: "telegram_unavailable", detail });
     }
     return res.status(200).json({ ok: true });
   } catch {
-    return res.status(502).json({ error: "telegram_unavailable" });
+    return res.status(502).json({ error: "telegram_unavailable", detail: "telegram_unavailable" });
   } finally {
     clearTimeout(timer);
   }

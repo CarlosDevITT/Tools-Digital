@@ -5,8 +5,8 @@
 // variáveis configuradas, retorna { ok:false, configured:false } sem
 // quebrar nada. Gatilhos automáticos falham em silêncio (console.warn);
 // só o teste manual em Configurações mostra o resultado.
-import { getFreshAuthToken } from "./neon.js?v=5.71.1";
-import { money } from "../lib/format.js?v=5.71.1";
+import { getFreshAuthToken } from "./neon.js?v=5.71.2";
+import { money } from "../lib/format.js?v=5.71.2";
 
 // Preferências em state.settings.telegram (sincronizam com a conta).
 // Lidas do cache local para os gatilhos não dependerem de ctx.
@@ -56,6 +56,14 @@ export async function sendTelegramAlert(title, message, { manual = false } = {})
     if (r.status === 404 || r.status === 503) {
       const data = await r.json().catch(() => null);
       return fail("not_configured", false, data?.detail);
+    }
+    // 502 = variáveis em formato válido, mas o Telegram recusou o envio.
+    // O detail genérico (telegram_unauthorized, telegram_chat_not_found,
+    // telegram_bot_blocked, telegram_bad_request, telegram_unavailable)
+    // diz o que corrigir sem expor token/chat id.
+    if (r.status === 502) {
+      const data = await r.json().catch(() => null);
+      return fail("telegram_rejected", true, data?.detail);
     }
     return fail("unavailable_" + r.status, undefined);
   } catch {

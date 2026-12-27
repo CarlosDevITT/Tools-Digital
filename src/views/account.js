@@ -1,10 +1,10 @@
 // Conta, autenticação e workspaces (extraído do main.js).
-import{alertPrompt,alertError}from"../lib/alerts.js?v=5.71.1";
-import{esc,$}from"../lib/dom.js?v=5.71.1";
-import{clearToolCockpit}from"../modules/tools-cockpit.js?v=5.71.1";
-import{lockVault}from"../modules/tools-vault.js?v=5.71.1";
-import{clearSessionState,clearLocalUserData}from"../modules/session.js?v=5.71.1";
-import{getSession,signIn,signUp,signOut,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,listFlows,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,requestPasswordReset,getCurrentModuleAccess,syncPending}from"../services/neon.js?v=5.71.1";
+import{alertPrompt,alertError}from"../lib/alerts.js?v=5.71.2";
+import{esc,$}from"../lib/dom.js?v=5.71.2";
+import{clearToolCockpit}from"../modules/tools-cockpit.js?v=5.71.2";
+import{lockVault}from"../modules/tools-vault.js?v=5.71.2";
+import{clearSessionState,clearLocalUserData}from"../modules/session.js?v=5.71.2";
+import{getSession,signIn,signUp,signOut,cloudCounts,getProfile,saveProfile,listWorkspaces,saveWorkspace,deleteWorkspace,listCloudProjects,saveCloudProject,deleteCloudProject,listActivity,listFlows,listFinanceEntities,listFinanceMembers,listFinanceAccounts,acceptFinanceInvite,listSettings,requestPasswordReset,getCurrentModuleAccess,syncPending}from"../services/neon.js?v=5.71.2";
 export function createAccount(ctx){
 const {state,store,toast,render,goTo,hydrateCloud,audit,MASTER_EMAIL,ACCESS_MODULES,loadAdminUsers,canAccess,resetFinance,setFinanceData,setView}=ctx;
 async function logout(){await signOut();lockVault();clearToolCockpit();clearLocalUserData(state);clearSessionState(state);resetFinance();setView("account");toast("Sessão encerrada");render()}
@@ -52,7 +52,7 @@ function accountView(){
 }
 async function profileDialog(){const current=state.profile?.display_name||state.session?.user?.name||"";const r=await alertPrompt({title:"Editar perfil",input:"text",inputValue:current,inputPlaceholder:"Seu nome",showCancelButton:true,confirmButtonText:"Salvar",cancelButtonText:"Cancelar",background:"#080808",color:"#fff"});if(!r.isConfirmed)return;try{state.profile=await saveProfile({display_name:r.value});audit("Conta","profile","Perfil atualizado");toast("Perfil atualizado");render()}catch(e){toast(e.message||"Erro ao salvar perfil","error")}}
 async function workspaceDialog(w=null){const r=await alertPrompt({title:w?"Editar workspace":"Novo workspace",input:"text",inputValue:w?.name||"",inputPlaceholder:"Nome do workspace",showCancelButton:true,confirmButtonText:"Salvar",background:"#080808",color:"#fff"});if(!r.isConfirmed)return;try{await saveWorkspace({id:w?.id,name:r.value,slug:w?.slug});await loadAccountData();audit("Workspace",w?"edit":"create",r.value);toast("Workspace salvo");render()}catch(e){toast(e.message||"Erro no workspace","error")}}
-async function cloudProjectDialog(p=null,preset=null){const{project2Dialog,findLinkedProject}=await import("../modules/projects.js?v=5.71.1");if(!p&&preset?.repo)p=findLinkedProject(state.cloudProjects,preset.repo);const value=await project2Dialog(p,state.workspaces,preset||{});if(!value)return;try{const saved=await saveCloudProject({id:p?.id,...value});await loadAccountData();audit("Projetos",p?"edit":"create",value.name);toast("Projeto salvo");render();return saved}catch(e){console.error("Project save:",e);toast(e?.message||"Erro ao salvar projeto","error")}}
+async function cloudProjectDialog(p=null,preset=null){const{project2Dialog,findLinkedProject}=await import("../modules/projects.js?v=5.71.2");if(!p&&preset?.repo)p=findLinkedProject(state.cloudProjects,preset.repo);const value=await project2Dialog(p,state.workspaces,preset||{});if(!value)return;try{const saved=await saveCloudProject({id:p?.id,...value});await loadAccountData();audit("Projetos",p?"edit":"create",value.name);toast("Projeto salvo");render();return saved}catch(e){console.error("Project save:",e);toast(e?.message||"Erro ao salvar projeto","error")}}
 const getAuthMode=()=>authMode,setAuthMode=v=>{authMode=v};
 return {logout,handleFamilyInvite,forgotPassword,authenticate,authMessage,getAuthMode,setAuthMode,loadAccountData,accountView,profileDialog,workspaceDialog,cloudProjectDialog};
 }

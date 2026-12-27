@@ -1,4 +1,4 @@
-import {neon,getSession,iso,validUuid,uuid,fetchAll,upsertRows,insertLogRows} from "./client.js?v=5.71.1";
+import {neon,getSession,iso,validUuid,uuid,fetchAll,upsertRows,insertLogRows} from "./client.js?v=5.71.2";
 
 // ---------------------------------------------------------------------------
 // AI Operations <-> tabelas ai_* (antes o módulo era só localStorage e

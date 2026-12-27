@@ -1,9 +1,9 @@
 // Notas / Segundo Cérebro: tela, diálogos e ligações (extraído do main.js).
-import{dialog,alertConfirm,closeDialog,showValidationMessage}from"../lib/alerts.js?v=5.71.1";
-import{esc,$}from"../lib/dom.js?v=5.71.1";
-import{download}from"../lib/format.js?v=5.71.1";
-import{secondBrainView,mountSecondBrain}from"../modules/second-brain.js?v=5.71.1";
-import{makeCloudId,saveKnowledgeNote,deleteCloudRecord,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,rememberCloudDeletion,forgetCloudDeletion,refreshSyncPendingFlag}from"../services/neon.js?v=5.71.1";
+import{dialog,alertConfirm,closeDialog,showValidationMessage}from"../lib/alerts.js?v=5.71.2";
+import{esc,$}from"../lib/dom.js?v=5.71.2";
+import{download}from"../lib/format.js?v=5.71.2";
+import{secondBrainView,mountSecondBrain}from"../modules/second-brain.js?v=5.71.2";
+import{makeCloudId,saveKnowledgeNote,deleteCloudRecord,syncNoteLinks,getNoteBacklinks,getKnowledgeGraph,rememberCloudDeletion,forgetCloudDeletion,refreshSyncPendingFlag}from"../services/neon.js?v=5.71.2";
 export function createNotes(ctx){
 const {state,store,toast,render,audit,queueCloudSync,getView}=ctx;
 const ensureLocalIds=()=>{let changed=false;state.notes=state.notes.map(n=>{if(n.id)return n;changed=true;return{...n,id:crypto.randomUUID?.()||Date.now()+"-"+Math.random()}});state.transactions=state.transactions.map(t=>{if(t.id)return t;changed=true;return{...t,id:crypto.randomUUID?.()||Date.now()+"-"+Math.random(),category:t.category||"Geral"}});if(changed){store.set("td:notes",state.notes);store.set("td:transactions",state.transactions)}};ensureLocalIds();

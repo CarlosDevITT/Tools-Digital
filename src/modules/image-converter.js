@@ -1,5 +1,5 @@
-import{esc}from"../lib/dom.js?v=5.71.1";
-import{download}from"../lib/format.js?v=5.71.1";
+import{esc}from"../lib/dom.js?v=5.71.2";
+import{download}from"../lib/format.js?v=5.71.2";
 const JXL_CDN="https://esm.sh/@jsquash/jxl@1.3.0";
 let jxlCodecPromise=null,utifPromise=null,heicScriptPromise=null;
 const $=s=>document.querySelector(s);
