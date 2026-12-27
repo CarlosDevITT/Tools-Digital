@@ -3,7 +3,7 @@
 // The browser calls your own backend endpoint; backend calls JEV.
 // Lote 8: o endpoint exige login — vai o token fresco da sessão do
 // Neon Auth no Authorization; sem sessão, nem chama (fallback local).
-import { getFreshAuthToken } from "./neon.js?v=5.71.2";
+import { getFreshAuthToken } from "./neon.js?v=5.72.0";
 export const JEV_DECISION_TYPES=Object.freeze({CHOICE:"choice",SCORE:"score",NOUL:"noul"});
 export function buildAgentDecisionState({task,agents=[],project=null}={}){
  return JSON.stringify({task:{title:task?.title||"",description:task?.description||"",priority:task?.priority||"normal"},project:project?.name||null,availableAgents:agents.map(a=>({name:a.name,role:a.role,status:a.status,tools:a.tools}))});

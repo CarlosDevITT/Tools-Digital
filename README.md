@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.71.2): título, resumo em uma linha (total,
+Tela simples (v5.72.0): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -198,6 +198,29 @@ Sem as variáveis, a função responde "não configurado" e nada quebra; em
 hospedagem só estática (GitHub Pages) a função não roda e os alertas
 ficam inativos.
 
+### Comandos do bot
+
+Com o webhook ativo, o bot também responde comandos — só para o chat
+configurado em `TELEGRAM_CHAT_ID`; qualquer outro chat é ignorado:
+
+- `/status` — ping em tempo real nas URLs de todos os projetos
+  (repositórios do GitHub; homepage quando houver, senão a página do
+  repo), com 🟢 Online, 🟡 Alerta/Lento, 🔴 Offline, HTTP e tempo em ms.
+- `/projetos` — lista dinâmica dos projetos com links clicáveis
+  (🔒 marca os privados, quando `GITHUB_TOKEN` está configurado).
+- `/relatorio` — resumo consolidado: total, online/alerta/offline,
+  tempo médio e horário da consulta.
+- `/ajuda` — lista de comandos com botão para abrir o painel.
+
+A rota do webhook é
+`https://tools-digital.vercel.app/api/telegram/webhook`. Para ativar,
+clique em **Ativar comandos do bot** em **Configurações → Alertas**:
+a função `api/telegram/setup.js` (autenticada, mesmo padrão dos
+alertas) chama o `setWebhook` do Telegram com um secret derivado das
+variáveis do deploy — nenhum token é colado em URL e chamadas sem o
+secret são recusadas. Se trocar o token ou o chat id, clique no botão
+de novo para reativar.
+
 ## Painel de Projetos (GitHub)
 
 A tela de Projetos lista os repositórios de `github.com/CarlosDevITT`
@@ -311,7 +334,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.71.2`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.72.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

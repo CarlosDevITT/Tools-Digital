@@ -5,8 +5,8 @@
 // variáveis configuradas, retorna { ok:false, configured:false } sem
 // quebrar nada. Gatilhos automáticos falham em silêncio (console.warn);
 // só o teste manual em Configurações mostra o resultado.
-import { getFreshAuthToken } from "./neon.js?v=5.71.2";
-import { money } from "../lib/format.js?v=5.71.2";
+import { getFreshAuthToken } from "./neon.js?v=5.72.0";
+import { money } from "../lib/format.js?v=5.72.0";
 
 // Preferências em state.settings.telegram (sincronizam com a conta).
 // Lidas do cache local para os gatilhos não dependerem de ctx.
@@ -68,6 +68,43 @@ export async function sendTelegramAlert(title, message, { manual = false } = {})
     return fail("unavailable_" + r.status, undefined);
   } catch {
     return fail("network", undefined);
+  }
+}
+
+// Ativa os comandos do bot (/status, /projetos, /relatorio, /ajuda):
+// a função serverless chama setWebhook no Telegram com o secret
+// derivado das variáveis do deploy — o token nunca passa por aqui.
+export async function setupTelegramWebhook() {
+  try {
+    const token = await getFreshAuthToken();
+    if (!token) return { ok: false, error: "unauthorized" };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    let r;
+    try {
+      r = await fetch("/api/telegram/setup", {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer " + token,
+        },
+        body: "{}",
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+    if (r.ok) return { ok: true, configured: true };
+    const data = await r.json().catch(() => null);
+    if (r.status === 404 || r.status === 503) {
+      return { ok: false, error: "not_configured", configured: false, detail: data?.detail };
+    }
+    if (r.status === 502) {
+      return { ok: false, error: "telegram_rejected", configured: true, detail: data?.detail };
+    }
+    return { ok: false, error: "unavailable_" + r.status };
+  } catch {
+    return { ok: false, error: "network" };
   }
 }
 
