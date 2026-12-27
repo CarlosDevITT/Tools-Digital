@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.72.0): título, resumo em uma linha (total,
+Tela simples (v5.73.0): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -163,13 +163,14 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 
 | Variável           | Onde é usada                                  |
 | ------------------ | --------------------------------------------- |
-| `DATABASE_URL`     | Script de seed do catálogo                    |
+| `DATABASE_URL`     | Seed do catálogo; opcional no deploy p/ bot   |
 | `OPENAI_API_KEY`   | Função serverless do JEV (somente servidor)   |
 | `OPENAI_JEV_MODEL` | Modelo usado pelo JEV (opcional)              |
 | `GITHUB_TOKEN`     | Painel de Projetos: incluir repos privados    |
 | `NEON_AUTH_URL`    | Opcional: validar sessão no JEV (override)    |
 | `TELEGRAM_BOT_TOKEN` | Alertas no Telegram (somente servidor)      |
 | `TELEGRAM_CHAT_ID`   | Chat que recebe os alertas do Telegram      |
+| `CRON_SECRET`        | Opcional: protege o monitor diário (Cron)   |
 
 
 ## Alertas no Telegram
@@ -203,6 +204,9 @@ ficam inativos.
 Com o webhook ativo, o bot também responde comandos — só para o chat
 configurado em `TELEGRAM_CHAT_ID`; qualquer outro chat é ignorado:
 
+- `/ajuda` (ou `/start`) — lista de comandos com **menu de botões**
+  (Status, Projetos, Relatório, Resumo, Financeiro, Contas, OS e
+  Abrir painel).
 - `/status` — ping em tempo real nas URLs de todos os projetos
   (repositórios do GitHub; homepage quando houver, senão a página do
   repo), com 🟢 Online, 🟡 Alerta/Lento, 🔴 Offline, HTTP e tempo em ms.
@@ -210,7 +214,42 @@ configurado em `TELEGRAM_CHAT_ID`; qualquer outro chat é ignorado:
   (🔒 marca os privados, quando `GITHUB_TOKEN` está configurado).
 - `/relatorio` — resumo consolidado: total, online/alerta/offline,
   tempo médio e horário da consulta.
-- `/ajuda` — lista de comandos com botão para abrir o painel.
+- `/resumo` — projetos online/alerta/offline + contas fixas vencendo
+  + OS abertas (contas/OS quando `DATABASE_URL` está no deploy).
+- `/projeto nome` — detalhe de um projeto (busca parcial): status,
+  linguagem, issues, último push e links.
+- `/ping url` — testa uma URL pública http/https (localhost e IPs
+  privados são recusados).
+- `/financeiro` — entradas, saídas, saldo do mês e maiores categorias
+  de saída. **Requer `DATABASE_URL` no deploy.**
+- `/contas` — contas fixas não pagas vencidas ou vencendo em 7 dias,
+  com total. **Requer `DATABASE_URL` no deploy.**
+- `/os` — ordens de serviço abertas/recentes. **Requer
+  `DATABASE_URL` no deploy.**
+- `/nota termo` — busca nas notas (até 5, com trecho). **Requer
+  `DATABASE_URL` no deploy.**
+
+Sem `DATABASE_URL`, os comandos de dados respondem a instrução de
+cadastro e os demais funcionam normalmente. Para habilitar, cadastre
+`DATABASE_URL` (connection string do Neon) nas variáveis de ambiente
+da Vercel (Production) e faça um redeploy — o valor nunca passa pelo
+chat nem pelo repositório. O bot lê os dados do usuário master
+(`user_module_access.role = 'master'`).
+
+### Monitor diário de projetos
+
+A Vercel Cron chama `api/telegram/monitor.js` 1x/dia às 12:00 UTC
+(09:00 em São Paulo; o plano Hobby limita cron a uma execução diária).
+Ele faz ping em todos os projetos e avisa no Telegram:
+
+- **Com `DATABASE_URL`:** guarda o estado em
+  `telegram_monitor_state` (criada na primeira execução) e só avisa
+  mudança — projeto que caiu ou voltou.
+- **Sem `DATABASE_URL`:** avisa só se houver projeto offline no dia.
+
+Cadastre também `CRON_SECRET` (valor qualquer gerado por você) na
+Vercel para fechar a rota do monitor; a Vercel Cron envia o header de
+autorização automaticamente quando a variável existe.
 
 A rota do webhook é
 `https://tools-digital.vercel.app/api/telegram/webhook`. Para ativar,
@@ -218,8 +257,9 @@ clique em **Ativar comandos do bot** em **Configurações → Alertas**:
 a função `api/telegram/setup.js` (autenticada, mesmo padrão dos
 alertas) chama o `setWebhook` do Telegram com um secret derivado das
 variáveis do deploy — nenhum token é colado em URL e chamadas sem o
-secret são recusadas. Se trocar o token ou o chat id, clique no botão
-de novo para reativar.
+secret são recusadas. Se trocar o token ou o chat id — ou após uma
+atualização que adicione botões/comandos — clique no botão de novo
+para reativar (registra também os cliques do menu).
 
 ## Painel de Projetos (GitHub)
 
@@ -334,7 +374,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.72.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.73.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

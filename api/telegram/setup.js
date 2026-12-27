@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   const result = await telegramApi(token, "setWebhook", {
     url: WEBHOOK_URL,
     secret_token: webhookSecret(token, chatId),
-    allowed_updates: ["message"],
+    allowed_updates: ["message", "callback_query"],
     drop_pending_updates: true,
   });
   if (!result.ok) {
