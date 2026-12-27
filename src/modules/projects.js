@@ -21,11 +21,11 @@
 //   no navegador) e notas do projeto, salvos em
 //   links.__project2.{logo,notes}; "Personalizar" num repo cria/vincula
 //   o projeto local com links.__project2.repo = fullName (sem duplicar).
-import { dialog, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.68.0";
-import { esc, debounce } from "../lib/dom.js?v=5.68.0";
-import { enhanceSelect } from "../lib/forms.js?v=5.68.0";
-import { initSwiper } from "../lib/data-ui.js?v=5.68.0";
-import { meta, linksOf, findLinkedProject, normalizeProjects, projectSource } from "./project-source.js?v=5.68.0";
+import { dialog, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.69.0";
+import { esc, debounce } from "../lib/dom.js?v=5.69.0";
+import { enhanceSelect } from "../lib/forms.js?v=5.69.0";
+import { initSwiper } from "../lib/data-ui.js?v=5.69.0";
+import { meta, linksOf, findLinkedProject, normalizeProjects, projectSource } from "./project-source.js?v=5.69.0";
 export { findLinkedProject, normalizeProjects, projectSource };
 
 const OWNER = "CarlosDevITT";

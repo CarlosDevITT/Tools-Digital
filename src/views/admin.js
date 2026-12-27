@@ -1,7 +1,7 @@
 // Painel Master de usuários (extraído do main.js).
-import{dialog,showValidationMessage}from"../lib/alerts.js?v=5.68.0";
-import{esc}from"../lib/dom.js?v=5.68.0";
-import{adminListUsers,adminSetUserAccess}from"../services/neon.js?v=5.68.0";
+import{dialog,showValidationMessage}from"../lib/alerts.js?v=5.69.0";
+import{esc}from"../lib/dom.js?v=5.69.0";
+import{adminListUsers,adminSetUserAccess}from"../services/neon.js?v=5.69.0";
 export function createAdmin(ctx){
 const {state,toast,render,isMaster,NAV_ITEMS}=ctx;
 function adminUsersPanel(){if(!isMaster())return"";const rows=state.adminUsers||[];return `<section class="card settings-card settings-panel" data-settings-panel="admin"><div class="settings-section-title"><div><span class="settings-kicker">MASTER / ADM</span><h2>Gestão de usuários</h2><p>Controle os módulos disponíveis para cada conta.</p></div><button class="ghost-action" id="adminRefreshUsers">Atualizar</button></div><div class="admin-users-list">${rows.length?rows.map(u=>`<article class="admin-user-row"><div class="admin-user-avatar">${esc((u.name||u.email||"U").slice(0,1).toUpperCase())}</div><div class="admin-user-copy"><strong>${esc(u.name||"Usuário")}</strong><small>${esc(u.email||"")}</small><span>${u.role==="master"?"MASTER":u.role==="admin"?"ADMIN":"USUÁRIO"} · ${u.active?"Ativo":"Bloqueado"} · ${(u.modules||[]).length} módulos</span></div><button type="button" class="ghost-action" data-admin-user="${u.user_id}">${u.role==="master"?"Visualizar":"Gerenciar"}</button></article>`).join(""):'<div class="settings-empty">Nenhum usuário encontrado.</div>'}</div></section>`}

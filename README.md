@@ -73,6 +73,26 @@ Os arquivos da raiz (`index.html`, `styles.css`, `sw.js`,
 Pages serve o site a partir dela e o service worker precisa estar no
 escopo raiz. Não mova esses arquivos para subpastas.
 
+## Ferramentas (catálogo/cockpit)
+
+- **KPIs clicáveis** no topo da biblioteca: total, favoritas, recentes,
+  personalizadas e custo SaaS mensal normalizado (quando cadastrado);
+  clicar aplica o filtro correspondente.
+- **Busca** por nome, descrição, categoria e tags, sem acento, com
+  relevância e termo destacado no card; **ordenação** por relevância,
+  mais usadas, recentes ou nome; filtros **só favoritas**,
+  **personalizadas** e **com login**; **agrupar por categoria** opcional.
+  Preferências ficam em `td:tools:prefs` (local).
+- Sem busca/filtro, **Recentes** e **Favoritas** aparecem em destaque
+  acima da grade; a contagem mostra resultados sobre o total e o
+  estado vazio limpa os filtros.
+- **Card profissional** (mesmo padrão de Projetos): logo (URL/data URL
+  no campo ícone) ou iniciais com cor derivada do nome, badges de
+  categoria/personalizada/login/custo SaaS, ações Abrir/Copiar
+  login/Notas/Editar e uso. A grade repinta sem re-render da tela,
+  mantendo busca e foco; cockpit, fila offline e aliases `personal-*`
+  seguem como estavam.
+
 ## Performance (v5.68.0)
 
 Medições estáticas (bytes de arquivo, sem gzip) antes → depois:
@@ -258,7 +278,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.68.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.69.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
