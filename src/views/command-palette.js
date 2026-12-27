@@ -1,7 +1,7 @@
 // Command palette (extraído do main.js).
-import{localToolSearch,getKnowledgeIndex,getQuickLinks,getChecklists}from"../modules/tools-cockpit.js?v=5.67.0";
-import{openKnowledgeEntry}from"../modules/tools-knowledge.js?v=5.67.0";
-import{esc,$}from"../lib/dom.js?v=5.67.0";
+import{localToolSearch,getKnowledgeIndex,getQuickLinks,getChecklists}from"../modules/tools-cockpit.js?v=5.68.0";
+import{openKnowledgeEntry}from"../modules/tools-knowledge.js?v=5.68.0";
+import{esc,$}from"../lib/dom.js?v=5.68.0";
 export function createCommandPalette(ctx){
 const {state,toast,goTo,openTool,canAccess}=ctx;
 const overlay=$("#commandOverlay"),input=$("#commandInput"),results=$("#commandResults"),modules=[["dashboard","Início","Workspace"],["tools","Ferramentas","Módulo"],["projects","Projetos","Módulo"],["flow","Fluxo Tools","Módulo"],["qrcode","QR Code","Módulo"],["converter","Conversor de imagens","Módulo"],["notes","Notas","Módulo"],["finance","Financeiro","Módulo"],["account","Minha conta","Módulo"]];let commandIndex=0,commandItems=[];
@@ -24,7 +24,7 @@ function runCommand(i=commandIndex){const x=commandItems[i];if(!x)return;if(x.ki
 function openCommand(){overlay.hidden=false;input.value="";command();setTimeout(()=>input.focus(),0)}
 function closeCommand(){overlay.hidden=true}
 function bindCommandPalette(){
-$("#commandBtn").onclick=openCommand;input.oninput=e=>command(e.target.value);document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand();return}if(overlay.hidden)return;if(e.key==="Escape"){closeCommand();return}if(e.key==="ArrowDown"){e.preventDefault();commandIndex=Math.min(commandIndex+1,commandItems.length-1);paintCommandSelection()}else if(e.key==="ArrowUp"){e.preventDefault();commandIndex=Math.max(commandIndex-1,0);paintCommandSelection()}else if(e.key==="Enter"){e.preventDefault();runCommand()}});overlay.onclick=e=>{if(e.target===overlay)closeCommand()};
+$("#commandBtn").onclick=openCommand;let cmdTimer=null;input.oninput=e=>{clearTimeout(cmdTimer);cmdTimer=setTimeout(()=>command(e.target.value),60)};document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand();return}if(overlay.hidden)return;if(e.key==="Escape"){closeCommand();return}if(e.key==="ArrowDown"){e.preventDefault();commandIndex=Math.min(commandIndex+1,commandItems.length-1);paintCommandSelection()}else if(e.key==="ArrowUp"){e.preventDefault();commandIndex=Math.max(commandIndex-1,0);paintCommandSelection()}else if(e.key==="Enter"){e.preventDefault();runCommand()}});overlay.onclick=e=>{if(e.target===overlay)closeCommand()};
 }
 return {command,paintCommandSelection,runCommand,openCommand,closeCommand,bindCommandPalette};
 }

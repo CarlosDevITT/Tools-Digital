@@ -1,8 +1,8 @@
-import{dialog,closeDialog,showValidationMessage}from"../lib/alerts.js?v=5.67.0";
-import{renderMarkdown}from"./markdown.js?v=5.67.0";
-import{getTools,getKnowledgeIndex,refreshToolCockpit}from"./tools-cockpit.js?v=5.67.0";
-import{getToolKnowledgeEntry,saveToolKnowledgeEntry,deleteToolKnowledgeEntry,searchToolKnowledge}from"../services/neon.js?v=5.67.0";
-import{esc}from"../lib/dom.js?v=5.67.0";
+import{dialog,closeDialog,showValidationMessage}from"../lib/alerts.js?v=5.68.0";
+import{renderMarkdown}from"./markdown.js?v=5.68.0";
+import{getTools,getKnowledgeIndex,refreshToolCockpit}from"./tools-cockpit.js?v=5.68.0";
+import{getToolKnowledgeEntry,saveToolKnowledgeEntry,deleteToolKnowledgeEntry,searchToolKnowledge}from"../services/neon.js?v=5.68.0";
+import{esc}from"../lib/dom.js?v=5.68.0";
 const toolName=id=>getTools().find(t=>t.id===id)?.name||"Sem ferramenta";
 const toolOptions=selected=>'<option value="">Sem ferramenta</option>'+getTools().map(t=>`<option value="${esc(t.id)}" ${selected===t.id?"selected":""}>${esc(t.name)}</option>`).join("");
 export async function openKnowledgeEntry(id,notify=()=>{}){const row=await getToolKnowledgeEntry(id);if(!row){notify("Entrada não encontrada","error");return}const r=await dialog({title:row.title,width:860,html:`<div class="kb-reader"><div class="kb-meta"><span>${esc(toolName(row.tool_id))}</span>${row.error_code?`<code>${esc(row.error_code)}</code>`:""}${(row.tags||[]).map(t=>`<i>#${esc(t)}</i>`).join("")}</div><article class="kb-markdown">${renderMarkdown(row.body||"")}</article></div>`,showCancelButton:true,showDenyButton:true,confirmButtonText:"Editar",denyButtonText:"Copiar Markdown",cancelButtonText:"Fechar",background:"#080808",color:"#fff"});if(r.isConfirmed)return editKnowledge(row,notify);if(r.isDenied){await navigator.clipboard.writeText(row.body||"");notify("Markdown copiado")}}

@@ -21,10 +21,12 @@
 //   no navegador) e notas do projeto, salvos em
 //   links.__project2.{logo,notes}; "Personalizar" num repo cria/vincula
 //   o projeto local com links.__project2.repo = fullName (sem duplicar).
-import { dialog, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.67.0";
-import { esc } from "../lib/dom.js?v=5.67.0";
-import { enhanceSelect } from "../lib/forms.js?v=5.67.0";
-import { initSwiper } from "../lib/data-ui.js?v=5.67.0";
+import { dialog, alertError, toast, showValidationMessage } from "../lib/alerts.js?v=5.68.0";
+import { esc, debounce } from "../lib/dom.js?v=5.68.0";
+import { enhanceSelect } from "../lib/forms.js?v=5.68.0";
+import { initSwiper } from "../lib/data-ui.js?v=5.68.0";
+import { meta, linksOf, findLinkedProject, normalizeProjects, projectSource } from "./project-source.js?v=5.68.0";
+export { findLinkedProject, normalizeProjects, projectSource };
 
 const OWNER = "CarlosDevITT";
 const CACHE_KEY = "td:github:repos";
@@ -39,13 +41,6 @@ const statusLabel = {
 // ---------------------------------------------------------------------------
 // Projetos locais (Neon) — contratos que main/dashboard já usam
 // ---------------------------------------------------------------------------
-const meta = (p) => {
-  const raw = p?.links && typeof p.links === "object" && !Array.isArray(p.links) ? p.links.__project2 : null;
-  return raw || {};
-};
-const linksOf = (p) => (Array.isArray(p?.links)
-  ? p.links.filter((x) => Array.isArray(x))
-  : Array.isArray(p?.links?.items) ? p.links.items : []);
 
 // Logo: só https ou data:image raster (sem SVG embutido, que pode
 // carregar script). Teto de ~400 mil caracteres protege o JSONB.
@@ -72,19 +67,6 @@ export function projectLogoHtml(name, logo, size = "") {
 const notesOf = (p) => String(p?.project2?.notes || meta(p).notes || "").trim();
 const notesHtml = (notes) => notes
   ? `<p class="proj-notes" title="${esc(notes)}"><span>📝 Notas</span>${esc(notes.length > 180 ? notes.slice(0, 180) + "…" : notes)}</p>` : "";
-// Projeto local vinculado a um repo (links.__project2.repo), se houver.
-export function findLinkedProject(projects = [], fullName = "") {
-  const key = String(fullName || "").toLowerCase();
-  if (!key) return null;
-  return (projects || []).find((p) => String(meta(p).repo || "").toLowerCase() === key) || null;
-}
-
-export function normalizeProjects(items = []) {
-  return items.map((project) => ({ ...project, links: linksOf(project), project2: meta(project) }));
-}
-export function projectSource(state) {
-  return state.session ? normalizeProjects(state.cloudProjects) : [];
-}
 
 // Diálogo do projeto local (CRUD + logo + notas). Edita nome/status/
 // descrição/workspace/links/logo/notas e PRESERVA o restante do
@@ -836,12 +818,12 @@ export function bindProjects2({ state, onNew, onEdit, onDelete, onCustomize }) {
   };
   bindLocalActions();
   const localSearch = document.querySelector("#projLocalSearch");
-  localSearch?.addEventListener("input", () => {
+  localSearch?.addEventListener("input", debounce(() => {
     const list = document.querySelector("#projLocalList");
     if (!list) return;
     list.innerHTML = localCardsHtml(state, localSearch.value);
     bindLocalActions(list);
-  });
+  }, 120));
 
   const setSelect = (id, value) => {
     const el = document.querySelector(id);
@@ -865,7 +847,7 @@ export function bindProjects2({ state, onNew, onEdit, onDelete, onCustomize }) {
   };
 
   const search = document.querySelector("#projSearch");
-  search?.addEventListener("input", () => { filters.q = search.value; paint(); });
+  search?.addEventListener("input", debounce(() => { filters.q = search.value; paint(); }, 120));
   const bindSelect = (id, key, placeholder) => {
     const el = document.querySelector(id);
     el?.addEventListener("change", () => { filters[key] = el.value; paint(); });

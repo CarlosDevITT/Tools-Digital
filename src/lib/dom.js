@@ -13,3 +13,9 @@ export const escapeHtml = esc;
 // Seletor único (antes definido só no main.js; views importam daqui).
 export const $ = (selector) => document.querySelector(selector);
 export const $$ = (selector) => [...document.querySelectorAll(selector)];
+
+// Debounce p/ buscas: evita repintar a lista a cada tecla.
+export function debounce(fn, ms = 150) {
+  let timer = null;
+  return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); };
+}

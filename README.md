@@ -73,6 +73,44 @@ Os arquivos da raiz (`index.html`, `styles.css`, `sw.js`,
 Pages serve o site a partir dela e o service worker precisa estar no
 escopo raiz. Não mova esses arquivos para subpastas.
 
+## Performance (v5.68.0)
+
+Medições estáticas (bytes de arquivo, sem gzip) antes → depois:
+
+| Item | Antes (5.67.0) | Depois (5.68.0) |
+| --- | ---: | ---: |
+| JS eager no boot (grafo de imports do `main.js`) | 52 módulos · 412.824 B | 39 módulos · 228.803 B (−45%) |
+| JS lazy (baixa na 1ª abertura da tela) | 0 | 14 módulos · 187.811 B |
+| `styles.css` | 146.603 B | 138.223 B (−8.380 B de regras mortas) |
+| Precache do service worker | 56 arquivos (~570 KB) | 7 arquivos (casca + main + CSS) |
+
+- **Rotas lazy** (dynamic import com cache + skeleton + erro com retry):
+  Projetos, Financeiro, Fluxo Tools, AI Operations, Conversor, Notas
+  (+ Segundo Cérebro), Configurações e QR Code. Hover/foco no menu
+  pré-carrega a rota, então o clique costuma abrir instantâneo.
+  Dashboard, Ferramentas, Conta, navegação e sync seguem eager.
+  `projectSource` saiu para `src/modules/project-source.js` (leve) para
+  o dashboard não baixar o módulo de Projetos inteiro.
+- **Service worker**: assets versionados (`?v=`) são cache-first
+  definitivos (antes: network-first `no-store`, baixava tudo a cada
+  load); navegação e demais GET same-origin são
+  stale-while-revalidate; precache só do essencial e o resto entra no
+  cache de runtime na primeira visita. Tela lazy nunca visitada não
+  abre offline até ser visitada uma vez online.
+- **Boot**: acesso/perfil/workspaces/projetos/atividade/fluxos/settings
+  em um único `Promise.all`; hydrate e dados da conta em paralelo;
+  flush de sync com passos independentes em paralelo (fila offline
+  antes); refresh do cockpit de ferramentas em `requestIdleCallback`.
+- **Index**: fonte DM Sans com `display=swap` e pesos usados
+  (400/500/600/700), `preconnect` para o CDN do cliente Neon,
+  `modulepreload` do `main.js`, imagens com `decoding="async"`/lazy.
+- **Buscas** (Ferramentas, Projetos, Ctrl+K) com debounce; a busca de
+  Ferramentas já repintava só a grade, sem re-render da tela.
+- CSS: removidas 91 regras comprovadamente mortas (classes sem uso em
+  HTML/JS, ex.: office3d, auth-card, notes-grid); classes de
+  bibliotecas (SweetAlert2/Flatpickr/Grid.js/Tom Select/Tippy/Swiper)
+  foram mantidas.
+
 ## Como rodar localmente
 
 O frontend é estático: basta servir a pasta raiz com qualquer servidor
@@ -220,7 +258,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.67.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.68.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

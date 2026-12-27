@@ -1,11 +1,10 @@
-import{esc}from"../lib/dom.js?v=5.67.0";
+import{esc}from"../lib/dom.js?v=5.68.0";
 
 export async function restoreSession({getSession,loadAccountData,hydrateCloud,state}) {
   const session=await getSession();
   if(!session) return null;
   state.session=session;
-  await hydrateCloud({firstSync:false});
-  await loadAccountData();
+  await Promise.all([hydrateCloud({firstSync:false}),loadAccountData()]);
   return session;
 }
 export function clearSessionState(state){
@@ -15,7 +14,7 @@ export function clearSessionState(state){
 
 // Avatar do perfil na topbar (o main chama explicitamente
 // a cada render, sem observer global).
-export function paintProfileAvatar(state){const button=document.querySelector("#accountBtn");if(!button)return;const user=state?.session?.user||{},profile=state?.profile||{},name=profile.display_name||user.name||user.email?.split("@")[0]||"Usuário",initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"TD",avatar=profile.avatar_url||"",key=name+"|"+avatar;if(button.dataset.profilePaintKey===key)return;button.dataset.profilePaintKey=key;const html=avatar?'<img src="'+esc(avatar)+'" alt="Foto de '+esc(name)+'">':esc(initials);if(button.innerHTML!==html)button.innerHTML=html;button.title=name;button.setAttribute("aria-label","Minha conta · "+name)}
+export function paintProfileAvatar(state){const button=document.querySelector("#accountBtn");if(!button)return;const user=state?.session?.user||{},profile=state?.profile||{},name=profile.display_name||user.name||user.email?.split("@")[0]||"Usuário",initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join("").toUpperCase()||"TD",avatar=profile.avatar_url||"",key=name+"|"+avatar;if(button.dataset.profilePaintKey===key)return;button.dataset.profilePaintKey=key;const html=avatar?'<img src="'+esc(avatar)+'" alt="Foto de '+esc(name)+'" loading="lazy" decoding="async">':esc(initials);if(button.innerHTML!==html)button.innerHTML=html;button.title=name;button.setAttribute("aria-label","Minha conta · "+name)}
 
 // Chaves locais com dados do usuário: removidas no logout para não
 // vazar notas/financeiro/atividade no próximo uso do dispositivo.

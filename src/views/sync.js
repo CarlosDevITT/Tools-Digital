@@ -1,7 +1,7 @@
 // Sincronização central (extraído do main.js, sem mudar comportamento).
-import{$}from"../lib/dom.js?v=5.67.0";
-import{refreshToolCockpit}from"../modules/tools-cockpit.js?v=5.67.0";
-import{pushCloud,pullCloud,saveSettings,saveAiOperations,saveFlowDocument,addActivity,pushActivity,markSyncPending,refreshSyncPendingFlag,syncPending,flushOpsQueue,pendingCloudDeletions,listFlows,isPermanentSyncError}from"../services/neon.js?v=5.67.0";
+import{$}from"../lib/dom.js?v=5.68.0";
+import{refreshToolCockpit}from"../modules/tools-cockpit.js?v=5.68.0";
+import{pushCloud,pullCloud,saveSettings,saveAiOperations,saveFlowDocument,addActivity,pushActivity,markSyncPending,refreshSyncPendingFlag,syncPending,flushOpsQueue,pendingCloudDeletions,listFlows,isPermanentSyncError}from"../services/neon.js?v=5.68.0";
 export function createSync(ctx){
 const {state,store,toast,render}=ctx;
 function syncLabel(){if(!navigator.onLine)return["Offline","offline"];if(state.syncing)return["Sincronizando…","syncing"];if(store.get("td:sync:pending",false))return["Sincronização pendente","pending"];return["Sincronizado","synced"]}
@@ -20,23 +20,28 @@ async function flushPendingModules(){
  const errors=[];
  const step=async(name,fn,onPermanent)=>{try{await fn()}catch(e){errors.push(e);console.warn("Neon sync ("+name+"):",e);if(isPermanentSyncError(e)){try{onPermanent?.()}catch{}}else markSyncPending()}};
  await step("fila offline",async()=>{const flushedOps=await flushOpsQueue();if(flushedOps)refreshToolCockpit().catch(e=>console.warn("Tools cockpit:",e))});
- await step("notas/financeiro/favoritos/uso",()=>pushCloud(cloudSnapshot()));
- await step("settings",()=>saveSettings(state.settings));
- await step("atividade",()=>pushActivity(state.activity));
+ // Passos independentes em paralelo (performance): cada step já isola
+ // o próprio erro; a fila offline roda antes porque pode afetar o resto.
+ const jobs=[
+  ()=>step("notas/financeiro/favoritos/uso",()=>pushCloud(cloudSnapshot())),
+  ()=>step("settings",()=>saveSettings(state.settings)),
+  ()=>step("atividade",()=>pushActivity(state.activity)),
+ ];
  if(store.get("td:ai-ops:pending",false)){
-  await step("AI Operations",async()=>{
+  jobs.push(()=>step("AI Operations",async()=>{
    const d=store.get("td:ai-ops:v1",null);
    if(d){const ids=await saveAiOperations(d);(d.agents||[]).forEach((a,i)=>{if(ids?.agents?.[i])a.id=ids.agents[i]});(d.tasks||[]).forEach((x,i)=>{if(ids?.tasks?.[i])x.id=ids.tasks[i]});store.set("td:ai-ops:v1",d)}
    store.set("td:ai-ops:pending",false);
-  },()=>store.set("td:ai-ops:pending",false));
+  },()=>store.set("td:ai-ops:pending",false)));
  }
  if(store.get("td:flows:pending",false)){
-  await step("Fluxos",async()=>{
+  jobs.push(()=>step("Fluxos",async()=>{
    const db=store.get("td:flows:v2",null);
    if(db?.flows?.length){for(const f of db.flows){const row=await saveFlowDocument(f);if(row?.id&&row.id!==f.id){if(db.active===f.id)db.active=row.id;f.id=row.id}}store.set("td:flows:v2",db);state.cloudFlows=await listFlows().catch(()=>state.cloudFlows)}
    store.set("td:flows:pending",false);
-  },()=>store.set("td:flows:pending",false));
+  },()=>store.set("td:flows:pending",false)));
  }
+ await Promise.all(jobs.map(job=>job()));
  refreshSyncPendingFlag();
  const transient=errors.find(e=>!isPermanentSyncError(e));
  if(transient)throw transient;
