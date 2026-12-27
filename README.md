@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.70.0): título, resumo em uma linha (total,
+Tela simples (v5.71.0): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -168,6 +168,35 @@ Só os nomes — valores reais nunca vão para o repositório. Veja
 | `OPENAI_JEV_MODEL` | Modelo usado pelo JEV (opcional)              |
 | `GITHUB_TOKEN`     | Painel de Projetos: incluir repos privados    |
 | `NEON_AUTH_URL`    | Opcional: validar sessão no JEV (override)    |
+| `TELEGRAM_BOT_TOKEN` | Alertas no Telegram (somente servidor)      |
+| `TELEGRAM_CHAT_ID`   | Chat que recebe os alertas do Telegram      |
+
+
+## Alertas no Telegram
+
+O painel pode avisar no seu bot do Telegram: **contas fixas** vencidas
+ou vencendo em até 3 dias (resumo 1x ao dia ao abrir o painel logado) e
+**nova Ordem de Serviço** criada. Os dois gatilhos ligam/desligam em
+**Configurações → Alertas**, onde também fica o botão **Enviar teste**;
+as preferências sincronizam com a conta.
+
+O envio passa pela função serverless `api/telegram/alert.js`, que exige
+login (mesmo padrão do JEV), tem rate limit e lê o token/chat id só das
+variáveis de ambiente do deploy — o token nunca vai no frontend nem no
+repositório. Para ativar:
+
+1. Crie o bot no **@BotFather** e copie o token. Se um token já foi
+   exposto (chat, print, commit), revogue com `/revoke` e gere outro.
+2. Mande uma mensagem para o bot e, em particular, abra a página
+   `getUpdates` da API do Telegram com o token para copiar o número em
+   `chat.id` — não cole essa URL (ela contém o token) em lugar público.
+3. Cadastre `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` nas variáveis de
+   ambiente do deploy (ex.: Vercel) e faça um novo deploy.
+4. Em **Configurações → Alertas**, clique em **Enviar teste**.
+
+Sem as variáveis, a função responde "não configurado" e nada quebra; em
+hospedagem só estática (GitHub Pages) a função não roda e os alertas
+ficam inativos.
 
 ## Painel de Projetos (GitHub)
 
@@ -282,7 +311,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.70.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.71.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 
