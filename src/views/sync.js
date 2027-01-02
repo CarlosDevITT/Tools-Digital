@@ -1,7 +1,7 @@
 // Sincronização central (extraído do main.js, sem mudar comportamento).
-import{$}from"../lib/dom.js?v=5.76.0";
-import{refreshToolCockpit}from"../modules/tools-cockpit.js?v=5.76.0";
-import{pushCloud,pullCloud,saveSettings,saveAiOperations,saveFlowDocument,addActivity,pushActivity,markSyncPending,refreshSyncPendingFlag,syncPending,flushOpsQueue,pendingCloudDeletions,listFlows,isPermanentSyncError}from"../services/neon.js?v=5.76.0";
+import{$}from"../lib/dom.js?v=5.77.0";
+import{refreshToolCockpit}from"../modules/tools-cockpit.js?v=5.77.0";
+import{pushCloud,pullCloud,saveSettings,saveAiOperations,saveFlowDocument,addActivity,pushActivity,markSyncPending,refreshSyncPendingFlag,syncPending,flushOpsQueue,pendingCloudDeletions,listFlows,isPermanentSyncError}from"../services/neon.js?v=5.77.0";
 export function createSync(ctx){
 const {state,store,toast,render}=ctx;
 function syncLabel(){if(!navigator.onLine)return["Offline","offline"];if(state.syncing)return["Sincronizando…","syncing"];if(store.get("td:sync:pending",false))return["Sincronização pendente","pending"];return["Sincronizado","synced"]}

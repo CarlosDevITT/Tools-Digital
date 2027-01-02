@@ -1,4 +1,4 @@
-import {neon,getSession,iso,validUuid,insertLogRows} from "./client.js?v=5.76.0";
+import {neon,getSession,iso,validUuid,insertLogRows} from "./client.js?v=5.77.0";
 
 export async function listActivity(){const s=await getSession();if(!s)return[];const r=await neon.from("activity_logs").select("*").eq("owner_id",s.user.id).order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;return r.data||[]}
 export async function addActivity(module,action,label="",metadata={}){const s=await getSession();if(!s)return;const r=await neon.from("activity_logs").insert({owner_id:s.user.id,module,action,label,metadata});if(r.error)throw r.error}

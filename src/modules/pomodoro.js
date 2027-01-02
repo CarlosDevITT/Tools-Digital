@@ -1,11 +1,11 @@
-// Temporizador Pomodoro (v5.76.0): widget compacto na sidebar +
+// Temporizador Pomodoro (v5.77.0): widget compacto na sidebar +
 // botão flutuante no mobile. Estado único do módulo (duas montagens,
 // desktop e mobile, pintadas pela mesma função), timer por
 // timestamp-alvo (sem drift), som via Web Audio API e estatísticas
 // do dia em localStorage com reset automático à meia-noite.
 // Sessão/minutos só contam na CONCLUSÃO de um Foco (pausar ou
 // resetar no meio não soma parcial).
-import { dialog } from "../lib/alerts.js?v=5.76.0";
+import { dialog } from "../lib/alerts.js?v=5.77.0";
 
 const MODES = [
   { id: "focus", label: "Foco", minutes: 25 },

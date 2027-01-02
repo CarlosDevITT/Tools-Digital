@@ -1,5 +1,5 @@
-import {neon,getSession,validUuid} from "./client.js?v=5.76.0";
-import {forgetCloudDeletion} from "./sync-queue.js?v=5.76.0";
+import {neon,getSession,validUuid} from "./client.js?v=5.77.0";
+import {forgetCloudDeletion} from "./sync-queue.js?v=5.77.0";
 
 export async function listCloudProjects(){const s=await getSession();if(!s)return[];const r=await neon.from("projects").select("*").eq("owner_id",s.user.id).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveCloudProject(input={}){

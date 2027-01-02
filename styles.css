@@ -628,7 +628,7 @@ body.swal2-shown{touch-action:auto!important}
 .flow-card:hover,.flow-card.active{border-color:var(--accent)}
 @media(max-width:760px){.flow-shell{height:calc(100dvh - var(--topbar-h) - 84px)}.flow-head{padding:8px 12px;gap:8px}.flow-head-title h1{font-size:16px}.flow-head-title small{display:none}.flow-select{width:130px;max-width:130px}.flow-btn{padding:0 10px;font-size:12px}.flow-list{padding:14px 12px}}
 
-/* Pomodoro (v5.76.0): widget compacto na sidebar + flutuante mobile */
+/* Pomodoro (v5.77.0): widget compacto na sidebar + flutuante mobile */
 .pomo-widget{flex:0 0 auto;margin-top:var(--space-4);padding:12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--surface-grad);color:var(--text)}
 .pomo-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .pomo-title{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -657,3 +657,9 @@ body.swal2-shown{touch-action:auto!important}
 .pomo-sheet-close{position:absolute;top:6px;right:10px;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
 }
 .auth-login .pomo-fab,.auth-boot .pomo-fab,.auth-login .pomo-sheet,.auth-boot .pomo-sheet{display:none}
+
+/* Duck.ai: acesso rápido na topbar (v5.77.0) */
+.duck-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;height:42px;padding:0 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:.18s ease}
+.duck-btn svg{width:17px;height:17px}
+.duck-btn:hover{border-color:var(--muted);color:var(--text)}
+@media(max-width:760px){.duck-btn{height:38px;padding:0 10px}.duck-btn span{display:none}}

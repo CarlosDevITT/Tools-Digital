@@ -1,5 +1,5 @@
-import {neon,getSession,makeCloudId,iso,fetchAll} from "./client.js?v=5.76.0";
-import {writeOrQueue,softDeleteOp,isNetworkError} from "./sync-queue.js?v=5.76.0";
+import {neon,getSession,makeCloudId,iso,fetchAll} from "./client.js?v=5.77.0";
+import {writeOrQueue,softDeleteOp,isNetworkError} from "./sync-queue.js?v=5.77.0";
 
 export async function listToolCockpitSnapshot(since=null){
  const s=await getSession();if(!s)return null;
