@@ -1,13 +1,13 @@
-// Tela de Ferramentas — simples (v5.73.0): título + resumo em uma
+// Tela de Ferramentas — simples (v5.73.1): título + resumo em uma
 // linha, atalhos compactos das operações (Stacks, KB, SOPs, Links,
 // Cofre, OS — abrem diálogos), busca/filtros, recentes/favoritas e
 // grade. Sem cockpit operacional nem indicadores duplicados.
 // Repintura só da grade; preferências em td:tools:prefs (local).
-import { getTools, localToolSearch, monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.73.0";
-import { operationsShortcutsHtml } from "../modules/tools-operations.js?v=5.73.0";
-import { customToolsButton } from "../modules/tools-custom.js?v=5.73.0";
-import { esc, $, debounce } from "../lib/dom.js?v=5.73.0";
-import { moneyValue } from "../lib/format.js?v=5.73.0";
+import { getTools, localToolSearch, monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.73.1";
+import { operationsShortcutsHtml } from "../modules/tools-operations.js?v=5.73.1";
+import { customToolsButton } from "../modules/tools-custom.js?v=5.73.1";
+import { esc, $, debounce } from "../lib/dom.js?v=5.73.1";
+import { moneyValue } from "../lib/format.js?v=5.73.1";
 
 const SORTS = [["relevance", "Relevância"], ["usage", "Mais usadas"], ["recent", "Recentes"], ["name", "Nome A–Z"]];
 const isCustom = t => t.kind === "custom_link" || t.kind === "internal_system";

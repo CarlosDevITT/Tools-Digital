@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.73.0): título, resumo em uma linha (total,
+Tela simples (v5.73.1): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -374,7 +374,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.73.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.73.1`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

@@ -1,10 +1,10 @@
 // Stacks / Workspaces: lista e CRUD em diálogo (a tela Ferramentas
 // ficou simples — só o atalho "Stacks" abre isto). Dados e sync
 // inalterados: saveToolStack/deleteToolStack + refreshToolCockpit.
-import { dialog, closeDialog } from "../lib/alerts.js?v=5.73.0";
-import { getTools, getStacks, refreshToolCockpit } from "./tools-cockpit.js?v=5.73.0";
-import { saveToolStack, deleteToolStack } from "../services/neon.js?v=5.73.0";
-import { esc } from "../lib/dom.js?v=5.73.0";
+import { dialog, closeDialog } from "../lib/alerts.js?v=5.73.1";
+import { getTools, getStacks, refreshToolCockpit } from "./tools-cockpit.js?v=5.73.1";
+import { saveToolStack, deleteToolStack } from "../services/neon.js?v=5.73.1";
+import { esc } from "../lib/dom.js?v=5.73.1";
 
 const selectedFrom = s => new Set((s?.items || []).map(x => x.toolId || x.tool_id));
 const itemCount = s => (s.items || s.tool_stack_items || []).length;
