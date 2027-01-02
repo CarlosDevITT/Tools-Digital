@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.75.0): título, resumo em uma linha (total,
+Tela simples (v5.75.1): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -97,7 +97,7 @@ indicadores duplicados na página.
   mantendo busca e foco; sync do catálogo, fila offline e aliases
   `personal-*` seguem como estavam.
 
-## Fluxo Tools (v5.75.0)
+## Fluxo Tools (v5.75.1)
 
 Editor de diagramas **Draw.io** embutido (integração oficial
 `embed.diagrams.net`, comunicação via `postMessage`): o módulo mantém
@@ -110,7 +110,7 @@ Fluxos do canvas antigo (`nodes`/`edges`) são convertidos na abertura
 para o XML equivalente, preservando rótulos, posições e conexões; o
 formato antigo fica guardado em `document.legacy` até o salvamento.
 
-## PairDrop (v5.75.0)
+## PairDrop (v5.75.1)
 
 Módulo de transferência P2P entre dispositivos: item **PairDrop** no menu
 lateral (com a mesma permissão dos demais módulos internos) abre a
@@ -398,7 +398,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.75.0`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.75.1`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

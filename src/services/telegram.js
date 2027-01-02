@@ -5,8 +5,8 @@
 // variáveis configuradas, retorna { ok:false, configured:false } sem
 // quebrar nada. Gatilhos automáticos falham em silêncio (console.warn);
 // só o teste manual em Configurações mostra o resultado.
-import { getFreshAuthToken } from "./neon.js?v=5.75.0";
-import { money } from "../lib/format.js?v=5.75.0";
+import { getFreshAuthToken } from "./neon.js?v=5.75.1";
+import { money } from "../lib/format.js?v=5.75.1";
 
 // Preferências em state.settings.telegram (sincronizam com a conta).
 // Lidas do cache local para os gatilhos não dependerem de ctx.

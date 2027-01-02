@@ -1,4 +1,4 @@
-// Fluxo Tools (v5.75.0): editor de diagramas Draw.io embutido
+// Fluxo Tools (v5.75.1): editor de diagramas Draw.io embutido
 // (embed.diagrams.net, integração oficial via postMessage proto=json).
 // Substitui o canvas próprio anterior; nome, rota e permissão do módulo
 // continuam os mesmos. Os fluxos seguem salvos no mesmo lugar de antes
@@ -7,10 +7,10 @@
 // (nodes/edges do canvas) é convertido na abertura para XML equivalente
 // (rótulos, posições e conexões preservados) e o formato antigo continua
 // guardado no registro até o primeiro salvamento por cima.
-import { alertConfirm, alertPrompt } from "../lib/alerts.js?v=5.75.0";
-import { esc } from "../lib/dom.js?v=5.75.0";
-import { uid } from "../lib/format.js?v=5.75.0";
-import { rememberCloudDeletion, refreshSyncPendingFlag } from "../services/neon.js?v=5.75.0";
+import { alertConfirm, alertPrompt } from "../lib/alerts.js?v=5.75.1";
+import { esc } from "../lib/dom.js?v=5.75.1";
+import { uid } from "../lib/format.js?v=5.75.1";
+import { rememberCloudDeletion, refreshSyncPendingFlag } from "../services/neon.js?v=5.75.1";
 
 const EMBED_ORIGIN = "https://embed.diagrams.net";
 const EMPTY_XML = '<mxfile><diagram name="Página-1"></diagram></mxfile>';
@@ -171,17 +171,17 @@ export function mountFlow(root, { store, onNotify, cloud } = {}) {
     const header = `<div class="flow-head">
       <div class="flow-head-title"><h1>Fluxo Tools</h1><small id="flowSaved">Salvo</small></div>
       <div class="flow-head-actions">
-        <select id="flowSelect" class="flow-select" aria-label="Fluxo aberto"></select>
-        <button class="btn" id="flowNew" type="button">＋ Novo</button>
-        <button class="btn" id="flowRename" type="button">Renomear</button>
-        <button class="btn flow-danger" id="flowDelete" type="button">Excluir</button>
-        <button class="btn" id="flowTheme" type="button">${dark ? "☀ Claro" : "☾ Escuro"}</button>
-        <button class="btn" id="flowMode" type="button">${mode === "editor" ? "Meus fluxos" : "Abrir editor"}</button>
+        <select id="flowSelect" class="input flow-select" aria-label="Fluxo aberto"></select>
+        <button class="btn flow-btn" id="flowNew" type="button">＋ Novo</button>
+        <button class="btn flow-btn" id="flowRename" type="button">Renomear</button>
+        <button class="btn flow-btn flow-danger" id="flowDelete" type="button">Excluir</button>
+        <button class="btn flow-btn" id="flowTheme" type="button">${dark ? "☀ Claro" : "☾ Escuro"}</button>
+        <button class="btn flow-btn" id="flowMode" type="button">${mode === "editor" ? "Meus fluxos" : "Abrir editor"}</button>
       </div>
     </div>`;
     if (mode === "list") {
       frame = null;
-      root.innerHTML = `<div class="flow-shell">${header}
+      root.innerHTML = `<div class="flow-shell" style="display:flex;flex-direction:column;height:calc(100dvh - var(--topbar-h,70px));min-height:480px">${header}
         <div class="flow-list">${db.flows.map((f) => `
           <button type="button" class="flow-card ${f.id === doc.id ? "active" : ""}" data-flow-open="${esc(f.id)}">
             <strong>${esc(f.name || "Sem título")}</strong>
@@ -189,8 +189,8 @@ export function mountFlow(root, { store, onNotify, cloud } = {}) {
           </button>`).join("")}
         </div></div>`;
     } else {
-      root.innerHTML = `<div class="flow-shell">${header}
-        <iframe id="flowFrame" class="flow-frame" src="${embedUrl()}" title="Fluxo Tools — editor de diagramas Draw.io" allow="clipboard-read; clipboard-write; downloads" referrerpolicy="no-referrer"></iframe>
+      root.innerHTML = `<div class="flow-shell" style="display:flex;flex-direction:column;height:calc(100dvh - var(--topbar-h,70px));min-height:480px">${header}
+        <iframe style="flex:1;width:100%;height:100%;min-height:0;border:0;display:block" id="flowFrame" class="flow-frame" src="${embedUrl()}" title="Fluxo Tools — editor de diagramas Draw.io" allow="clipboard-read; clipboard-write; downloads" referrerpolicy="no-referrer"></iframe>
       </div>`;
       frame = root.querySelector("#flowFrame");
       window.addEventListener("message", onMessage);
