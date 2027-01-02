@@ -1,45 +1,268 @@
-import{alertConfirm,alertPrompt}from"../lib/alerts.js?v=5.74.0";
-import{escapeHtml}from"../lib/dom.js?v=5.74.0";
-import{uid,download}from"../lib/format.js?v=5.74.0";
-import{rememberCloudDeletion,refreshSyncPendingFlag}from"../services/neon.js?v=5.74.0";
-const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-export function mountFlow(root,{store,onNotify,cloud}={}){
- const KEY="td:flows:v2",legacy=store?.get("td:flow:v1",null);
- let db=store?.get(KEY,null);if(cloud?.initial?.length){const remote=cloud.initial.map(r=>({id:r.id,name:r.name,createdAt:Date.parse(r.created_at)||Date.now(),updatedAt:Date.parse(r.updated_at)||Date.now(),nodes:r.document?.nodes||[],edges:r.document?.edges||[]}));const local=db?.flows||[];const deletedIds=db?.deletedIds||[];// Merge por updatedAt: edição local offline mais nova não é
-// sobrescrita pela cópia antiga da nuvem; exclusão local pendente
-// (deletedIds) esconde a linha remota até propagar.
-const byId=new Map(remote.filter(r=>!deletedIds.includes(r.id)).map(r=>[r.id,r]));for(const l of local){const r=byId.get(l.id);if(!r||(l.updatedAt||0)>(r.updatedAt||0))byId.set(l.id,l)}const merged=[...byId.values()];db={active:db?.active&&merged.some(f=>f.id===db.active)?db.active:merged[0]?.id,flows:merged,deletedIds};if(deletedIds.length&&cloud.onDelete){for(const id of [...deletedIds])cloud.onDelete(id).then(()=>{db.deletedIds=db.deletedIds.filter(x=>x!==id);store?.set(KEY,db)}).catch(()=>{})}}if(!db?.flows?.length){const id=uid();db={active:id,flows:[{id,name:"Meu primeiro fluxo",createdAt:Date.now(),updatedAt:Date.now(),nodes:legacy?.nodes||[],edges:legacy?.edges||[]}]};}
- let doc=db.flows.find(x=>x.id===db.active)||db.flows[0],selected=null,selectedEdge=null,mode="select",drag=null,connectFrom=null,pan={x:0,y:0},zoom=1,dpr=devicePixelRatio||1,history=[],future=[];
- const persist=()=>{doc.updatedAt=Date.now();db.active=doc.id;store?.set(KEY,db)},snapshot=()=>JSON.stringify({nodes:doc.nodes,edges:doc.edges}),checkpoint=()=>{history.push(snapshot());if(history.length>50)history.shift();future=[]};
- const notify=(m,i)=>onNotify?.(m,i),confirmBox=async(o)=>(await alertConfirm(o)).isConfirmed;
- root.innerHTML=`<div class="flow-app"><aside class="flow-docs"><div class="flow-docs-head"><strong>Meus fluxos</strong><button data-act="new-flow" title="Novo fluxo">＋</button></div><div id="flowList"></div><div class="flow-docs-foot"><button data-act="import">Importar JSON</button><input id="flowImport" type="file" accept="application/json" hidden></div></aside><section class="flow-work"><div class="flow-topbar"><div class="flow-title"><input id="flowName" maxlength="80"><small id="flowSaved">Salvo</small></div><div class="flow-actions"><button data-act="undo" title="Desfazer">↶</button><button data-act="redo" title="Refazer">↷</button><button data-act="export-json" title="Exportar JSON">JSON</button><button data-act="export-png" title="Exportar imagem">PNG</button><button data-act="delete-flow" class="flow-danger" title="Excluir fluxo">⌫</button></div></div><div class="flow-editor"><div class="flow-toolbar"><button data-mode="select" class="active" title="Selecionar (V)">↖</button><button data-mode="node" title="Retângulo / bloco (N)">□</button><button data-act="decision" title="Decisão / losango">◇</button><button data-act="note" title="Nota">○</button><button data-mode="connect" title="Seta / conexão (C)">→</button><button data-act="text" title="Texto">A</button><button data-mode="delete" title="Borracha / excluir">⌫</button><span class="flow-tool-divider"></span><button data-act="undo" title="Desfazer">↶</button><button data-act="redo" title="Refazer">↷</button></div><div class="flow-stage"><canvas id="flowCanvas"></canvas><div class="flow-zoom"><button data-act="zoom-out">−</button><button id="zoomLabel" data-act="zoom-reset">100%</button><button data-act="zoom-in">＋</button><button data-act="fit" title="Enquadrar">⌗</button></div><div class="flow-help">Escolha uma ferramenta e comece a desenhar · duplo clique cria um bloco</div></div><aside class="flow-properties" id="flowProps"><div class="flow-empty"><strong>Propriedades</strong><p>Selecione um elemento para editar.</p></div></aside></div></section></div>`;
- const canvas=root.querySelector("#flowCanvas"),ctx=canvas.getContext("2d"),stage=canvas.parentElement,$=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];
- let cloudTimer=null;const save=(msg)=>{persist();$("#flowSaved").textContent=cloud?"Sincronizando…":"Salvo";renderList();if(cloud){clearTimeout(cloudTimer);cloudTimer=setTimeout(async()=>{try{const row=await cloud.onSave?.(doc);if(row?.id&&row.id!==doc.id){const old=doc.id;doc.id=row.id;db.active=row.id;db.flows.forEach(f=>{if(f.id===old)f.id=row.id});persist()}store?.set("td:flows:pending",false);refreshSyncPendingFlag();$("#flowSaved").textContent="Salvo na nuvem"}catch(e){console.error("Flow sync:",e);store?.set("td:flows:pending",true);store?.set("td:sync:pending",true);$("#flowSaved").textContent="Salvo local · sincronização pendente";notify(e?.message||"Falha ao sincronizar fluxo","error")}},900)}if(msg)notify(msg)};
- const renderList=()=>{$("#flowList").innerHTML=db.flows.map(f=>`<button class="flow-doc ${f.id===doc.id?"active":""}" data-doc="${f.id}"><span>${escapeHtml(f.name)}</span><small>${f.nodes.length} blocos</small></button>`).join("");$$("[data-doc]").forEach(b=>b.onclick=()=>switchDoc(b.dataset.doc))};
- const resize=()=>{const r=stage.getBoundingClientRect();canvas.width=Math.max(1,r.width*dpr);canvas.height=Math.max(1,r.height*dpr);canvas.style.width=r.width+"px";canvas.style.height=r.height+"px";draw()};
- const world=e=>{const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left-pan.x)/zoom,y:(e.clientY-r.top-pan.y)/zoom}},hit=p=>[...doc.nodes].reverse().find(n=>p.x>=n.x&&p.x<=n.x+n.w&&p.y>=n.y&&p.y<=n.y+n.h);
- const addNode=(x,y,title="Novo bloco")=>{checkpoint();const n={id:uid(),x,y,w:190,h:82,title,description:"",type:"process"};doc.nodes.push(n);selected=n.id;save();draw();renderProps();return n};
- const removeSelected=()=>{if(selected){checkpoint();doc.nodes=doc.nodes.filter(n=>n.id!==selected);doc.edges=doc.edges.filter(e=>e.a!==selected&&e.b!==selected);selected=null;save("Elemento excluído");draw();renderProps()}else if(selectedEdge){checkpoint();doc.edges=doc.edges.filter(e=>e.id!==selectedEdge);selectedEdge=null;save("Conexão excluída");draw()}};
- function draw(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,canvas.width/dpr,canvas.height/dpr);ctx.save();ctx.translate(pan.x,pan.y);ctx.scale(zoom,zoom);const W=canvas.width/dpr/zoom,H=canvas.height/dpr/zoom,step=28;ctx.strokeStyle="#151515";ctx.lineWidth=1/zoom;for(let x=(-pan.x/zoom)%step;x<W;x+=step){ctx.beginPath();ctx.moveTo(x,-pan.y/zoom);ctx.lineTo(x,H-pan.y/zoom);ctx.stroke()}for(let y=(-pan.y/zoom)%step;y<H;y+=step){ctx.beginPath();ctx.moveTo(-pan.x/zoom,y);ctx.lineTo(W-pan.x/zoom,y);ctx.stroke()}doc.edges.forEach(e=>{const a=doc.nodes.find(n=>n.id===e.a),b=doc.nodes.find(n=>n.id===e.b);if(!a||!b)return;const ax=a.x+a.w,ay=a.y+a.h/2,bx=b.x,by=b.y+b.h/2,m=(ax+bx)/2;ctx.strokeStyle=e.id===selectedEdge?"#fff":"#6c6c6c";ctx.lineWidth=(e.id===selectedEdge?3:2)/zoom;ctx.beginPath();ctx.moveTo(ax,ay);ctx.bezierCurveTo(m,ay,m,by,bx,by);ctx.stroke();ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(bx,by,4/zoom,0,Math.PI*2);ctx.fill()});doc.nodes.forEach(n=>{ctx.shadowColor=n.id===selected?"#ffffff35":"transparent";ctx.shadowBlur=n.id===selected?18:0;ctx.beginPath();ctx.roundRect(n.x,n.y,n.w,n.h,14);ctx.fillStyle=n.type==="decision"?"#101010":"#080808";ctx.fill();ctx.strokeStyle=n.id===selected?"#fff":"#343434";ctx.lineWidth=(n.id===selected?2:1)/zoom;ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle="#fff";ctx.font="600 14px DM Sans";ctx.fillText(n.title.slice(0,24),n.x+16,n.y+31);ctx.fillStyle="#777";ctx.font="12px DM Sans";ctx.fillText((n.description||n.type).slice(0,28),n.x+16,n.y+54)});ctx.restore();$("#zoomLabel").textContent=Math.round(zoom*100)+"%"}
- function renderProps(){const p=$("#flowProps"),n=doc.nodes.find(x=>x.id===selected);if(!n){p.innerHTML=`<div class="flow-empty"><strong>Propriedades</strong><p>Selecione um bloco para editar.</p></div>`;return}p.innerHTML=`<div class="flow-props-head"><strong>Propriedades</strong><button data-prop="duplicate">Duplicar</button></div><label>Título<input id="propTitle" maxlength="80" value="${escapeHtml(n.title)}"></label><label>Descrição<textarea id="propDesc" maxlength="180">${escapeHtml(n.description||"")}</textarea></label><label>Tipo<select id="propType"><option value="process">Processo</option><option value="decision">Decisão</option><option value="note">Nota</option></select></label><div class="flow-size"><label>Largura<input id="propW" type="number" min="120" max="420" value="${n.w}"></label><label>Altura<input id="propH" type="number" min="60" max="240" value="${n.h}"></label></div><button class="flow-delete-prop" data-prop="delete">Excluir bloco</button>`;$("#propType").value=n.type||"process";["propTitle","propDesc","propType","propW","propH"].forEach(id=>$("#"+id).onchange=()=>{checkpoint();n.title=$("#propTitle").value.trim()||"Sem título";n.description=$("#propDesc").value.trim();n.type=$("#propType").value;n.w=clamp(+$("#propW").value||190,120,420);n.h=clamp(+$("#propH").value||82,60,240);save();draw()});$('[data-prop="duplicate"]').onclick=()=>{checkpoint();const cp={...n,id:uid(),x:n.x+30,y:n.y+30,title:n.title+" cópia"};doc.nodes.push(cp);selected=cp.id;save("Bloco duplicado");draw();renderProps()};$('[data-prop="delete"]').onclick=removeSelected}
- function switchDoc(id){const next=db.flows.find(f=>f.id===id);if(!next)return;doc=next;db.active=id;selected=null;selectedEdge=null;pan={x:0,y:0};zoom=1;persist();$("#flowName").value=doc.name;renderList();renderProps();draw()}
- function restore(s){const x=JSON.parse(s);doc.nodes=x.nodes;doc.edges=x.edges;selected=null;selectedEdge=null;save();draw();renderProps()}
- async function action(a){if(a==="decision"||a==="note"||a==="text"){const r=stage.getBoundingClientRect(),p={x:(r.width/2-pan.x)/zoom,y:(r.height/2-pan.y)/zoom},n=addNode(p.x-95,p.y-41,a==="text"?"Texto":a==="decision"?"Decisão":"Nota");n.type=a==="text"?"note":a;save();draw();renderProps();}else if(a==="new-flow"){const res=await alertPrompt({title:"Novo fluxo",input:"text",inputPlaceholder:"Nome do fluxo",showCancelButton:true,background:"#080808",color:"#fff",confirmButtonColor:"#fff",inputValidator:v=>!v?.trim()?"Digite um nome":undefined});if(res.isConfirmed){const f={id:uid(),name:res.value.trim(),createdAt:Date.now(),updatedAt:Date.now(),nodes:[],edges:[]};db.flows.unshift(f);doc=f;save("Fluxo criado");switchDoc(f.id)}}else if(a==="delete-flow"){if(db.flows.length===1)return notify("Mantenha pelo menos um fluxo","info");if(await confirmBox({title:"Excluir este fluxo?",text:"Esta ação não poderá ser desfeita.",icon:"warning",showCancelButton:true,confirmButtonText:"Excluir",cancelButtonText:"Cancelar"})){const deletedId=doc.id;db.flows=db.flows.filter(f=>f.id!==deletedId);db.deletedIds=[...new Set([...(db.deletedIds||[]),deletedId])];rememberCloudDeletion("flows",deletedId);doc=db.flows[0];persist();renderList();switchDoc(doc.id);if(cloud&&deletedId)try{await cloud.onDelete?.(deletedId);db.deletedIds=db.deletedIds.filter(x=>x!==deletedId);persist()}catch(e){console.error("Flow delete sync:",e);store?.set("td:sync:pending",true);notify("Fluxo removido localmente; exclusão na nuvem pendente","error")}notify("Fluxo excluído")}}else if(a==="undo"&&history.length){future.push(snapshot());restore(history.pop())}else if(a==="redo"&&future.length){history.push(snapshot());restore(future.pop())}else if(a==="zoom-in"){zoom=clamp(zoom*1.15,.35,2.5);draw()}else if(a==="zoom-out"){zoom=clamp(zoom/1.15,.35,2.5);draw()}else if(a==="zoom-reset"){zoom=1;pan={x:0,y:0};draw()}else if(a==="fit"){if(!doc.nodes.length){zoom=1;pan={x:0,y:0};draw();return}const minX=Math.min(...doc.nodes.map(n=>n.x)),minY=Math.min(...doc.nodes.map(n=>n.y)),maxX=Math.max(...doc.nodes.map(n=>n.x+n.w)),maxY=Math.max(...doc.nodes.map(n=>n.y+n.h)),r=stage.getBoundingClientRect();zoom=clamp(Math.min((r.width-80)/(maxX-minX),(r.height-80)/(maxY-minY)),.35,1.4);pan={x:(r.width-(maxX-minX)*zoom)/2-minX*zoom,y:(r.height-(maxY-minY)*zoom)/2-minY*zoom};draw()}else if(a==="export-json"){download(new Blob([JSON.stringify(doc,null,2)],{type:"application/json"}),doc.name.replace(/\W+/g,"-")+".json");notify("JSON exportado")}else if(a==="export-png"){const link=document.createElement("a");link.download=doc.name.replace(/\W+/g,"-")+".png";link.href=canvas.toDataURL("image/png");link.click();notify("PNG exportado")}else if(a==="import"){$("#flowImport").click()}}
- $$("[data-act]").forEach(b=>b.onclick=()=>action(b.dataset.act));$$("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;connectFrom=null;$$("[data-mode]").forEach(x=>x.classList.toggle("active",x===b))});
- $("#flowName").value=doc.name;$("#flowName").onchange=()=>{doc.name=$("#flowName").value.trim()||"Fluxo sem nome";save("Fluxo renomeado")};
- $("#flowImport").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const x=JSON.parse(await file.text());if(!Array.isArray(x.nodes)||!Array.isArray(x.edges))throw 0;const f={id:uid(),name:x.name||file.name.replace(/\.json$/i,""),createdAt:Date.now(),updatedAt:Date.now(),nodes:x.nodes,edges:x.edges.map(y=>({...y,id:y.id||uid()}))};db.flows.unshift(f);doc=f;save("Fluxo importado");switchDoc(f.id)}catch{notify("Arquivo JSON inválido","error")}e.target.value=""};
- canvas.ondblclick=e=>{const p=world(e);addNode(p.x-95,p.y-41)};
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);const p=world(e),n=hit(p);selectedEdge=null;if(mode==="node"){addNode(p.x-95,p.y-41);mode="select";return}if(mode==="delete"&&n){selected=n.id;removeSelected();return}if(mode==="connect"&&n){if(connectFrom&&connectFrom!==n.id){checkpoint();doc.edges.push({id:uid(),a:connectFrom,b:n.id});connectFrom=null;save("Conexão criada")}else connectFrom=n.id;selected=n.id;draw();renderProps();return}if(n){selected=n.id;checkpoint();drag={id:n.id,dx:p.x-n.x,dy:p.y-n.y};renderProps()}else{selected=null;drag={pan:true,x:e.clientX-pan.x,y:e.clientY-pan.y};renderProps()}draw()};
- canvas.onpointermove=e=>{if(!drag)return;if(drag.pan){pan.x=e.clientX-drag.x;pan.y=e.clientY-drag.y}else{const p=world(e),n=doc.nodes.find(x=>x.id===drag.id);if(n){n.x=p.x-drag.dx;n.y=p.y-drag.dy}}draw()};
- canvas.onpointerup=()=>{if(drag&&!drag.pan)save();drag=null};canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY<0?1.08:.92),.35,2.5);draw()};
- const keydown=e=>{if(!root.isConnected)return;if(["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();action(e.shiftKey?"redo":"undo");return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"&&selected){e.preventDefault();const n=doc.nodes.find(x=>x.id===selected);if(n){checkpoint();const cp={...n,id:uid(),x:n.x+30,y:n.y+30};doc.nodes.push(cp);selected=cp.id;save("Bloco duplicado");draw();renderProps()}return}if(e.key==="Delete"||e.key==="Backspace")removeSelected();if(e.key.toLowerCase()==="v")mode="select";if(e.key.toLowerCase()==="n")mode="node";if(e.key.toLowerCase()==="c")mode="connect"};window.addEventListener("keydown",keydown);
- const fullButton=document.createElement("button");fullButton.type="button";fullButton.className="flow-fullscreen";fullButton.title="Tela cheia (F)";fullButton.setAttribute("aria-label","Ativar tela cheia");fullButton.textContent="⛶";$(".flow-actions").append(fullButton);
- const edgeHit=point=>{let match=null,best=10;for(const edge of doc.edges){const a=doc.nodes.find(n=>n.id===edge.a),b=doc.nodes.find(n=>n.id===edge.b);if(!a||!b)continue;const ax=a.x+a.w,ay=a.y+a.h/2,bx=b.x,by=b.y+b.h/2,m=(ax+bx)/2;let previous={x:ax,y:ay};for(let step=1;step<=20;step++){const t=step/20,nt=1-t,pointOn={x:nt*nt*nt*ax+3*nt*nt*t*m+3*nt*t*t*m+t*t*t*bx,y:nt*nt*nt*ay+3*nt*nt*t*ay+3*nt*t*t*by+t*t*t*by},dx=pointOn.x-previous.x,dy=pointOn.y-previous.y,len=dx*dx+dy*dy;const ratio=len?Math.max(0,Math.min(1,((point.x-previous.x)*dx+(point.y-previous.y)*dy)/len)):0,near={x:previous.x+ratio*dx,y:previous.y+ratio*dy},distance=Math.hypot(point.x-near.x,point.y-near.y);if(distance<best){best=distance;match=edge}previous=pointOn}}return match};
- canvas.addEventListener("click",event=>{if(mode!=="select")return;const edge=edgeHit(world(event));if(edge){selected=null;selectedEdge=edge.id;renderProps();draw()}});
- const updateFullscreenLabel=()=>{const active=document.fullscreenElement===root.querySelector(".flow-app");fullButton.textContent=active?"✕":"⛶";fullButton.title=active?"Sair da tela cheia":"Tela cheia (F)";fullButton.setAttribute("aria-label",fullButton.title);setTimeout(resize,0)};
- fullButton.onclick=async()=>{try{const app=root.querySelector(".flow-app");if(document.fullscreenElement)await document.exitFullscreen?.();else await app.requestFullscreen?.()}catch(error){notify("Tela cheia não está disponível neste navegador","error")}updateFullscreenLabel()};
- document.addEventListener("fullscreenchange",updateFullscreenLabel);
- const cleanup=()=>document.removeEventListener("fullscreenchange",updateFullscreenLabel);root.addEventListener("remove",cleanup,{once:true});
- const flowShortcut=event=>{if(!root.isConnected||["INPUT","TEXTAREA","SELECT"].includes(document.activeElement?.tagName))return;if(event.key.toLowerCase()==="f"){event.preventDefault();fullButton.click()}};window.addEventListener("keydown",flowShortcut);root.addEventListener("remove",()=>window.removeEventListener("keydown",flowShortcut),{once:true});
- new ResizeObserver(resize).observe(stage);renderList();renderProps();resize();persist();
+// Fluxo Tools (v5.75.0): editor de diagramas Draw.io embutido
+// (embed.diagrams.net, integração oficial via postMessage proto=json).
+// Substitui o canvas próprio anterior; nome, rota e permissão do módulo
+// continuam os mesmos. Os fluxos seguem salvos no mesmo lugar de antes
+// (localStorage td:flows:v2 + tabela flows no Neon via cloud.onSave),
+// agora com o XML do Draw.io em flow.xml / document.xml. Fluxo antigo
+// (nodes/edges do canvas) é convertido na abertura para XML equivalente
+// (rótulos, posições e conexões preservados) e o formato antigo continua
+// guardado no registro até o primeiro salvamento por cima.
+import { alertConfirm, alertPrompt } from "../lib/alerts.js?v=5.75.0";
+import { esc } from "../lib/dom.js?v=5.75.0";
+import { uid } from "../lib/format.js?v=5.75.0";
+import { rememberCloudDeletion, refreshSyncPendingFlag } from "../services/neon.js?v=5.75.0";
+
+const EMBED_ORIGIN = "https://embed.diagrams.net";
+const EMPTY_XML = '<mxfile><diagram name="Página-1"></diagram></mxfile>';
+const KEY = "td:flows:v2";
+
+const xmlEsc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+
+// Conversão mínima do formato antigo (canvas) para mxGraph: cada nó vira
+// uma célula com o mesmo rótulo/posição/tamanho e cada conexão uma aresta.
+function legacyToXml(flow) {
+  const nodes = Array.isArray(flow?.nodes) ? flow.nodes : [];
+  const edges = Array.isArray(flow?.edges) ? flow.edges : [];
+  if (!nodes.length) return EMPTY_XML;
+  const ids = new Map();
+  const cells = ['<mxCell id="0"/>', '<mxCell id="1" parent="0"/>'];
+  nodes.forEach((n, i) => {
+    const id = `n${i + 2}`;
+    if (n?.id != null) ids.set(String(n.id), id);
+    const type = String(n?.type || "process");
+    const style = type === "decision"
+      ? "rhombus;whiteSpace=wrap;html=1;"
+      : type === "note"
+        ? "ellipse;whiteSpace=wrap;html=1;"
+        : type === "text"
+          ? "text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;"
+          : "rounded=1;whiteSpace=wrap;html=1;";
+    cells.push(`<mxCell id="${id}" value="${xmlEsc(n?.label ?? n?.text ?? n?.title ?? "")}" style="${style}" vertex="1" parent="1"><mxGeometry x="${num(n?.x, 40 + i * 30)}" y="${num(n?.y, 40 + i * 30)}" width="${num(n?.w ?? n?.width, 140)}" height="${num(n?.h ?? n?.height, 60)}" as="geometry"/></mxCell>`);
+  });
+  edges.forEach((e, i) => {
+    const source = ids.get(String(e?.from ?? e?.source ?? ""));
+    const target = ids.get(String(e?.to ?? e?.target ?? ""));
+    if (!source || !target) return;
+    cells.push(`<mxCell id="e${i + 2}" value="${xmlEsc(e?.label ?? "")}" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="1" source="${source}" target="${target}"><mxGeometry relative="1" as="geometry"/></mxCell>`);
+  });
+  return `<mxfile><diagram name="Página-1"><mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0"><root>${cells.join("")}</root></mxGraphModel></diagram></mxfile>`;
+}
+
+const flowXml = (flow) => (typeof flow?.xml === "string" && flow.xml.trim() ? flow.xml : legacyToXml(flow));
+
+export function mountFlow(root, { store, onNotify, cloud } = {}) {
+  const legacy = store?.get("td:flow:v1", null);
+  let db = store?.get(KEY, null);
+  if (cloud?.initial?.length) {
+    const remote = cloud.initial.map((r) => ({
+      id: r.id,
+      name: r.name,
+      createdAt: Date.parse(r.created_at) || Date.now(),
+      updatedAt: Date.parse(r.updated_at) || Date.now(),
+      xml: typeof r.document?.xml === "string" ? r.document.xml : "",
+      nodes: r.document?.legacy?.nodes || r.document?.nodes || [],
+      edges: r.document?.legacy?.edges || r.document?.edges || [],
+    }));
+    const deletedIds = db?.deletedIds || [];
+    // Merge por updatedAt (como antes): edição local offline mais nova não
+    // é sobrescrita pela cópia antiga da nuvem; exclusão pendente esconde
+    // a linha remota até propagar.
+    const byId = new Map(remote.filter((r) => !deletedIds.includes(r.id)).map((r) => [r.id, r]));
+    for (const l of db?.flows || []) {
+      const r = byId.get(l.id);
+      if (!r || (l.updatedAt || 0) > (r.updatedAt || 0)) byId.set(l.id, l);
+    }
+    const merged = [...byId.values()];
+    db = { active: db?.active && merged.some((f) => f.id === db.active) ? db.active : merged[0]?.id, flows: merged, deletedIds };
+    if (deletedIds.length && cloud.onDelete) {
+      for (const id of [...deletedIds]) {
+        cloud.onDelete(id).then(() => { db.deletedIds = db.deletedIds.filter((x) => x !== id); store?.set(KEY, db); }).catch(() => {});
+      }
+    }
+  }
+  if (!db?.flows?.length) {
+    const id = uid();
+    db = { active: id, flows: [{ id, name: "Meu primeiro fluxo", createdAt: Date.now(), updatedAt: Date.now(), xml: "", nodes: legacy?.nodes || [], edges: legacy?.edges || [] }], deletedIds: db?.deletedIds || [] };
+  }
+
+  let doc = db.flows.find((x) => x.id === db.active) || db.flows[0];
+  let mode = "editor"; // "editor" (Draw.io) | "list" (listagem de fluxos)
+  let dark = document.documentElement.dataset.theme !== "light";
+  let frame = null;
+  let saveTimer = null;
+  let cloudTimer = null;
+
+  const notify = (m, i) => onNotify?.(m, i);
+  const persistLocal = () => { db.active = doc.id; store?.set(KEY, db); };
+  const setStatus = (text) => { const el = root.querySelector("#flowSaved"); if (el) el.textContent = text; };
+
+  function scheduleCloudSave() {
+    if (!cloud?.onSave) { setStatus("Salvo neste aparelho"); return; }
+    setStatus("Salvando…");
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(async () => {
+      const target = doc;
+      try {
+        const row = await cloud.onSave(target);
+        if (row?.id && row.id !== target.id) {
+          if (db.active === target.id) db.active = row.id;
+          target.id = row.id;
+          persistLocal();
+          paintHeader();
+        }
+        store?.set("td:flows:pending", false);
+        refreshSyncPendingFlag();
+        if (target === doc) setStatus("Salvo");
+      } catch {
+        // Offline/erro: fica no localStorage e a fila central (sync.js)
+        // reenvia td:flows:v2 quando a conexão voltar.
+        store?.set("td:flows:pending", true);
+        refreshSyncPendingFlag();
+        if (target === doc) setStatus("Salvo neste aparelho · sincroniza ao reconectar");
+      }
+    }, 800);
+  }
+
+  function saveXml(xml) {
+    if (typeof xml !== "string" || !xml.trim() || xml === doc.xml) return;
+    doc.xml = xml;
+    doc.updatedAt = Date.now();
+    persistLocal();
+    scheduleCloudSave();
+  }
+
+  const embedUrl = () =>
+    `${EMBED_ORIGIN}/?embed=1&proto=json&spin=1&libraries=1&ui=kennedy&saveAndExit=1&noSaveBtn=1&lang=pt-BR${dark ? "&dark=1" : ""}`;
+
+  function postToFrame(message) {
+    frame?.contentWindow?.postMessage(JSON.stringify(message), EMBED_ORIGIN);
+  }
+
+  function onMessage(event) {
+    if (event.origin !== EMBED_ORIGIN || !frame || event.source !== frame.contentWindow) return;
+    let data = event.data;
+    if (typeof data === "string") { try { data = JSON.parse(data); } catch { return; } }
+    if (!data || typeof data !== "object") return;
+    if (data.event === "init") {
+      postToFrame({ action: "load", autosave: 1, saveAndExit: 1, xml: flowXml(doc), title: doc.name || "Fluxo Tools" });
+    } else if (data.event === "autosave" || data.event === "save") {
+      saveXml(data.xml);
+      if (data.event === "save") postToFrame({ action: "status", message: "Salvo", modified: false });
+    } else if (data.event === "exit") {
+      if (typeof data.xml === "string") saveXml(data.xml);
+      mode = "list";
+      render();
+    }
+  }
+
+  function paintHeader() {
+    const select = root.querySelector("#flowSelect");
+    if (select) {
+      select.innerHTML = db.flows.map((f) => `<option value="${esc(f.id)}" ${f.id === doc.id ? "selected" : ""}>${esc(f.name || "Sem título")}</option>`).join("");
+    }
+    const themeBtn = root.querySelector("#flowTheme");
+    if (themeBtn) themeBtn.textContent = dark ? "☀ Claro" : "☾ Escuro";
+  }
+
+  function render() {
+    window.removeEventListener("message", onMessage);
+    clearTimeout(saveTimer);
+    const header = `<div class="flow-head">
+      <div class="flow-head-title"><h1>Fluxo Tools</h1><small id="flowSaved">Salvo</small></div>
+      <div class="flow-head-actions">
+        <select id="flowSelect" class="flow-select" aria-label="Fluxo aberto"></select>
+        <button class="btn" id="flowNew" type="button">＋ Novo</button>
+        <button class="btn" id="flowRename" type="button">Renomear</button>
+        <button class="btn flow-danger" id="flowDelete" type="button">Excluir</button>
+        <button class="btn" id="flowTheme" type="button">${dark ? "☀ Claro" : "☾ Escuro"}</button>
+        <button class="btn" id="flowMode" type="button">${mode === "editor" ? "Meus fluxos" : "Abrir editor"}</button>
+      </div>
+    </div>`;
+    if (mode === "list") {
+      frame = null;
+      root.innerHTML = `<div class="flow-shell">${header}
+        <div class="flow-list">${db.flows.map((f) => `
+          <button type="button" class="flow-card ${f.id === doc.id ? "active" : ""}" data-flow-open="${esc(f.id)}">
+            <strong>${esc(f.name || "Sem título")}</strong>
+            <small>Atualizado em ${new Date(f.updatedAt || Date.now()).toLocaleString("pt-BR")}</small>
+          </button>`).join("")}
+        </div></div>`;
+    } else {
+      root.innerHTML = `<div class="flow-shell">${header}
+        <iframe id="flowFrame" class="flow-frame" src="${embedUrl()}" title="Fluxo Tools — editor de diagramas Draw.io" allow="clipboard-read; clipboard-write; downloads" referrerpolicy="no-referrer"></iframe>
+      </div>`;
+      frame = root.querySelector("#flowFrame");
+      window.addEventListener("message", onMessage);
+    }
+    paintHeader();
+    bindHeader();
+  }
+
+  function openFlow(id) {
+    const next = db.flows.find((f) => f.id === id);
+    if (!next) return;
+    doc = next;
+    db.active = doc.id;
+    persistLocal();
+    mode = "editor";
+    render();
+  }
+
+  function bindHeader() {
+    root.querySelector("#flowSelect")?.addEventListener("change", (e) => openFlow(e.target.value));
+    root.querySelector("#flowMode")?.addEventListener("click", () => { mode = mode === "editor" ? "list" : "editor"; render(); });
+    root.querySelector("#flowTheme")?.addEventListener("click", () => {
+      // Troca só o tema do editor (dark=1); o iframe recarrega e o init
+      // devolve o XML atual via load, sem perder o diagrama aberto.
+      dark = !dark;
+      if (mode === "editor") render(); else paintHeader();
+    });
+    root.querySelector("#flowNew")?.addEventListener("click", async () => {
+      const result = await alertPrompt({ title: "Novo fluxo", input: "text", inputValue: "Novo fluxo", inputPlaceholder: "Nome do fluxo", confirmButtonText: "Criar", cancelButtonText: "Cancelar" });
+      if (!result.isConfirmed) return;
+      const flow = { id: uid(), name: String(result.value || "").trim() || "Novo fluxo", createdAt: Date.now(), updatedAt: Date.now(), xml: "", nodes: [], edges: [] };
+      db.flows.unshift(flow);
+      doc = flow;
+      persistLocal();
+      scheduleCloudSave();
+      mode = "editor";
+      render();
+    });
+    root.querySelector("#flowRename")?.addEventListener("click", async () => {
+      const result = await alertPrompt({ title: "Renomear fluxo", input: "text", inputValue: doc.name || "", confirmButtonText: "Salvar", cancelButtonText: "Cancelar" });
+      if (!result.isConfirmed) return;
+      doc.name = String(result.value || "").trim() || doc.name;
+      doc.updatedAt = Date.now();
+      persistLocal();
+      scheduleCloudSave();
+      paintHeader();
+      if (mode === "list") render();
+    });
+    root.querySelector("#flowDelete")?.addEventListener("click", async () => {
+      const result = await alertConfirm({ title: "Excluir fluxo?", text: `"${doc.name || "Sem título"}" será removido deste aparelho e da nuvem.`, icon: "warning", confirmButtonText: "Excluir", cancelButtonText: "Cancelar" });
+      if (!result.isConfirmed) return;
+      const removed = doc;
+      db.flows = db.flows.filter((f) => f.id !== removed.id);
+      if (!db.flows.length) {
+        const id = uid();
+        db.flows = [{ id, name: "Meu primeiro fluxo", createdAt: Date.now(), updatedAt: Date.now(), xml: "", nodes: [], edges: [] }];
+      }
+      doc = db.flows[0];
+      persistLocal();
+      if (cloud?.onDelete) {
+        db.deletedIds = [...new Set([...(db.deletedIds || []), removed.id])];
+        persistLocal();
+        rememberCloudDeletion("flows", removed.id);
+        cloud.onDelete(removed.id)
+          .then(() => { db.deletedIds = (db.deletedIds || []).filter((x) => x !== removed.id); persistLocal(); })
+          .catch(() => { store?.set("td:flows:pending", true); refreshSyncPendingFlag(); });
+      }
+      notify("Fluxo excluído");
+      render();
+    });
+    root.querySelectorAll("[data-flow-open]").forEach((el) => el.addEventListener("click", () => openFlow(el.dataset.flowOpen)));
+  }
+
+  render();
 }

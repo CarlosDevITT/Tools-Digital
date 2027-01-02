@@ -1,4 +1,4 @@
-// PairDrop (v5.74.0): transferência P2P entre dispositivos via instância
+// PairDrop (v5.75.0): transferência P2P entre dispositivos via instância
 // pública pairdrop.net embutida em iframe. Nenhum código do projeto
 // (GPL-3.0) é copiado aqui — só o embed; os arquivos vão direto de um
 // aparelho ao outro (WebRTC) e não passam pelo painel nem pelo servidor

@@ -1,5 +1,5 @@
-import {neon,getSession,validUuid} from "./client.js?v=5.74.0";
-import {forgetCloudDeletion} from "./sync-queue.js?v=5.74.0";
+import {neon,getSession,validUuid} from "./client.js?v=5.75.0";
+import {forgetCloudDeletion} from "./sync-queue.js?v=5.75.0";
 
 export async function listCloudProjects(){const s=await getSession();if(!s)return[];const r=await neon.from("projects").select("*").eq("owner_id",s.user.id).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveCloudProject(input={}){
@@ -9,7 +9,7 @@ export async function deleteCloudProject(id){const s=await getSession();if(!s)th
 export async function listFlows(){const s=await getSession();if(!s)return[];const r=await neon.from("flows").select("*").eq("owner_id",s.user.id).order("updated_at",{ascending:false});if(r.error)throw r.error;return r.data||[]}
 export async function saveFlowDocument(flow){
  const s=await getSession();if(!s?.user?.id)throw new Error("Sessão indisponível para sincronizar o fluxo");
- const row={owner_id:s.user.id,name:flow.name||"Sem título",document:{nodes:flow.nodes||[],edges:flow.edges||[]}};
+ const row={owner_id:s.user.id,name:flow.name||"Sem título",document:{xml:typeof flow.xml==="string"?flow.xml:"",legacy:{nodes:flow.nodes||[],edges:flow.edges||[]}}};
  if(validUuid(flow.id)){
   const updated=await neon.from("flows").update(row).eq("id",flow.id).eq("owner_id",s.user.id).select("*").maybeSingle();
   if(updated.error)throw updated.error;

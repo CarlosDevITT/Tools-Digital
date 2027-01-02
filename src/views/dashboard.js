@@ -1,12 +1,12 @@
-// Dashboard (atualizado v5.74.0) e telas simples.
+// Dashboard (atualizado v5.75.0) e telas simples.
 // Só dados reais já presentes no state/cockpit — nenhuma chamada nova
 // ao Neon e nenhum número inventado. Cards de módulo sem acesso
 // (canAccess) não aparecem.
-import { monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.74.0";
-import { projectSource } from "../modules/project-source.js?v=5.74.0";
-import { esc } from "../lib/dom.js?v=5.74.0";
-import { money, moneyValue, monthKey } from "../lib/format.js?v=5.74.0";
-import { renderChart } from "../lib/data-ui.js?v=5.74.0";
+import { monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.75.0";
+import { projectSource } from "../modules/project-source.js?v=5.75.0";
+import { esc } from "../lib/dom.js?v=5.75.0";
+import { money, moneyValue, monthKey } from "../lib/format.js?v=5.75.0";
+import { renderChart } from "../lib/data-ui.js?v=5.75.0";
 
 export function createDashboard(ctx) {
   const { state, store, tools, projects, toolCard, syncLabel, canAccess } = ctx;
@@ -181,7 +181,7 @@ export function createDashboard(ctx) {
     const actions = [
       can("notes") && { go: "notes", icon: "＋", title: "Nova nota", hint: "Registrar uma ideia" },
       can("finance") && { go: "finance", icon: "$", title: "Lançamento", hint: "Entrada ou saída do mês" },
-      can("flow") && { go: "flow", icon: "⌁", title: "Novo fluxo", hint: "Abrir whiteboard" },
+      can("flow") && { go: "flow", icon: "⌁", title: "Novo fluxo", hint: "Abrir diagramas" },
       can("qrcode") && { go: "qrcode", icon: "▦", title: "Gerar QR", hint: "Criar QR Code" },
       can("tools") && { go: "tools", icon: "◫", title: "Explorar tools", hint: "Abrir biblioteca" },
     ].filter(Boolean).slice(0, 4);
@@ -302,7 +302,7 @@ export function createDashboard(ctx) {
   }
   function qrView() { return `<div class="hero"><span class="eyebrow">Utilitário nativo</span><h1>QR Code</h1><p>Gere um QR Code sem sair do seu workspace.</p></div><div class="qr-layout"><form class="card qr-form" id="qrForm"><label>Texto ou URL</label><input class="search" id="qrText" placeholder="https://..." required><label>Tamanho</label><select id="qrSize"><option>256</option><option selected>512</option><option>768</option><option>1024</option></select><button class="primary">Gerar QR Code</button></form><article class="card qr-preview"><div id="qrOutput"><span>Seu QR aparecerá aqui</span></div><a id="qrDownload" class="primary download-link" hidden download="tools-digital-qr.png">Baixar PNG</a></article></div>`; }
   function agentsView() { return `<div id="aiOperationsMount"></div>`; }
-  function flowView() { return `<div class="flow-page"><div class="hero flow-hero"><span class="eyebrow">Canvas Workspace</span><h1>Fluxo Tools</h1><p>Mapeie ideias, arquitetura, processos e integrações dentro do Tools Digital.</p></div><div id="flowMount"></div></div>`; }
+  function flowView() { return `<div class="flow-page"><div id="flowMount"></div></div>`; }
 
   return { dashboard, bindDashboard, saasDashboard, qrView, agentsView, flowView };
 }

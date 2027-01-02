@@ -1,7 +1,7 @@
 // Dados e UI (Lote 5): Grid.js, Chart.js, Swiper e Tippy sob demanda,
 // versões EXATAS fixadas na jsDelivr. Nada baixa no boot — só quando a
 // view chama. Se a CDN falhar, a função retorna null e a view segue.
-import { loadScript, loadStyle } from "./alerts.js?v=5.74.0";
+import { loadScript, loadStyle } from "./alerts.js?v=5.75.0";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 export const DATA_UI_VERSIONS = {

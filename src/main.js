@@ -2,25 +2,25 @@
 // Estado global, rotas por view, render/bind e boot ficam aqui; cada tela
 // vive em src/views/<domínio>.js e recebe contexto explícito (state +
 // callbacks), sem importar o main.js e sem estado global novo.
-import{$}from"./lib/dom.js?v=5.74.0";
-import{initTooltips}from"./lib/data-ui.js?v=5.74.0";
-import{alertConfirm,toast as toastLib}from"./lib/alerts.js?v=5.74.0";
-import{getTools,refreshToolCockpit,getToolIdAliases,findTool}from"./modules/tools-cockpit.js?v=5.74.0";
-import{bindToolOperations}from"./modules/tools-operations.js?v=5.74.0";
-import{bindCustomTools}from"./modules/tools-custom.js?v=5.74.0";
+import{$}from"./lib/dom.js?v=5.75.0";
+import{initTooltips}from"./lib/data-ui.js?v=5.75.0";
+import{alertConfirm,toast as toastLib}from"./lib/alerts.js?v=5.75.0";
+import{getTools,refreshToolCockpit,getToolIdAliases,findTool}from"./modules/tools-cockpit.js?v=5.75.0";
+import{bindToolOperations}from"./modules/tools-operations.js?v=5.75.0";
+import{bindCustomTools}from"./modules/tools-custom.js?v=5.75.0";
 const toolsProxy=new Proxy([],{get(_,p){const a=getTools();const v=a[p];return typeof v==="function"?v.bind(a):v}}),tools=toolsProxy;
-import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar}from"./modules/session.js?v=5.74.0";
-import{bootstrapApp}from"./modules/bootstrap.js?v=5.74.0";
-import{getSession,deleteWorkspace,deleteCloudProject,saveSettings,saveFlowDocument,deleteFlowDocument,loadAiOperations,saveAiOperations,makeCloudId,replaceCloudFavorites,refreshSyncPendingFlag}from"./services/neon.js?v=5.74.0";
-import{createSync}from"./views/sync.js?v=5.74.0";
-import{createNav}from"./views/nav.js?v=5.74.0";
-import{createAdmin}from"./views/admin.js?v=5.74.0";
-import{createToolCard}from"./views/tool-card.js?v=5.74.0";
-import{createDashboard}from"./views/dashboard.js?v=5.74.0";
-import{createToolsView}from"./views/tools-view.js?v=5.74.0";
-import{createAccount}from"./views/account.js?v=5.74.0";
-import{createCommandPalette}from"./views/command-palette.js?v=5.74.0";
-const APP_VERSION="5.74.0";
+import{restoreSession as restoreUserSession,clearSessionState,paintProfileAvatar}from"./modules/session.js?v=5.75.0";
+import{bootstrapApp}from"./modules/bootstrap.js?v=5.75.0";
+import{getSession,deleteWorkspace,deleteCloudProject,saveSettings,saveFlowDocument,deleteFlowDocument,loadAiOperations,saveAiOperations,makeCloudId,replaceCloudFavorites,refreshSyncPendingFlag}from"./services/neon.js?v=5.75.0";
+import{createSync}from"./views/sync.js?v=5.75.0";
+import{createNav}from"./views/nav.js?v=5.75.0";
+import{createAdmin}from"./views/admin.js?v=5.75.0";
+import{createToolCard}from"./views/tool-card.js?v=5.75.0";
+import{createDashboard}from"./views/dashboard.js?v=5.75.0";
+import{createToolsView}from"./views/tools-view.js?v=5.75.0";
+import{createAccount}from"./views/account.js?v=5.75.0";
+import{createCommandPalette}from"./views/command-palette.js?v=5.75.0";
+const APP_VERSION="5.75.0";
 const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v))};
 let view="account",category="Todos",financeScope=store.get("td:finance:scope","personal"),financeEntities=[],financeMembers=[],financeAccounts=[],financeMemberFilter=store.get("td:finance:member","me");
 const projects=[
@@ -48,7 +48,7 @@ const account=createAccount({state,store,toast,render:()=>render(),goTo:next=>go
 const {logout,handleFamilyInvite,forgotPassword,authenticate,getAuthMode,setAuthMode,loadAccountData,accountView,profileDialog,workspaceDialog,cloudProjectDialog}=account;
 const commandPalette=createCommandPalette({state,toast,goTo:next=>goTo(next),openTool,canAccess});
 const {openCommand}=commandPalette;
-// Performance (v5.74.0): rotas pesadas carregam sob demanda (dynamic
+// Performance (v5.75.0): rotas pesadas carregam sob demanda (dynamic
 // import com cache). Boot eager fica só com dashboard/ferramentas/conta/
 // navegação/sync; projetos, financeiro, fluxo, AI, conversor, notas,
 // configurações e QR baixam na primeira abertura (ou no hover do menu).
@@ -59,15 +59,15 @@ function loadRoute(name){
  if(loadedRoutes[name])return Promise.resolve(loadedRoutes[name]);
  if(loadingRoutes[name])return loadingRoutes[name];
  const loaders={
-  projects:()=>import("./modules/projects.js?v=5.74.0"),
-  finance:()=>import("./modules/finance.js?v=5.74.0"),
-  converter:()=>import("./modules/image-converter.js?v=5.74.0"),
-  pairdrop:()=>import("./modules/pairdrop.js?v=5.74.0"),
-  flow:()=>import("./modules/flow-tools.js?v=5.74.0"),
-  agents:()=>import("./modules/ai-operations.js?v=5.74.0"),
-  qrcode:()=>import("./modules/qr-code.js?v=5.74.0"),
-  notes:async()=>{const mod=await import("./views/notes.js?v=5.74.0");return mod.createNotes({state,store,toast,render:()=>render(),audit,queueCloudSync,getView:()=>view})},
-  settings:async()=>{const mod=await import("./views/settings.js?v=5.74.0");return mod.createSettings({state,store,toast,render:()=>render(),APP_VERSION,NAV_ITEMS,DEFAULT_NAV_ORDER,navOrder,applyNavOrder,adminUsersPanel:()=>admin.adminUsersPanel(),loadAdminUsers:()=>admin.loadAdminUsers(),editUserAccess:id=>admin.editUserAccess(id),hydrateCloud,loadAccountData,logout,checkForUpdates:(manual)=>checkForUpdates(manual),queueCloudSync,isMaster,navIcon,normalizeIds,getSwRegistration:()=>swRegistration})},
+  projects:()=>import("./modules/projects.js?v=5.75.0"),
+  finance:()=>import("./modules/finance.js?v=5.75.0"),
+  converter:()=>import("./modules/image-converter.js?v=5.75.0"),
+  pairdrop:()=>import("./modules/pairdrop.js?v=5.75.0"),
+  flow:()=>import("./modules/flow-tools.js?v=5.75.0"),
+  agents:()=>import("./modules/ai-operations.js?v=5.75.0"),
+  qrcode:()=>import("./modules/qr-code.js?v=5.75.0"),
+  notes:async()=>{const mod=await import("./views/notes.js?v=5.75.0");return mod.createNotes({state,store,toast,render:()=>render(),audit,queueCloudSync,getView:()=>view})},
+  settings:async()=>{const mod=await import("./views/settings.js?v=5.75.0");return mod.createSettings({state,store,toast,render:()=>render(),APP_VERSION,NAV_ITEMS,DEFAULT_NAV_ORDER,navOrder,applyNavOrder,adminUsersPanel:()=>admin.adminUsersPanel(),loadAdminUsers:()=>admin.loadAdminUsers(),editUserAccess:id=>admin.editUserAccess(id),hydrateCloud,loadAccountData,logout,checkForUpdates:(manual)=>checkForUpdates(manual),queueCloudSync,isMaster,navIcon,normalizeIds,getSwRegistration:()=>swRegistration})},
  };
  if(!loaders[name])return Promise.resolve(null);
  loadingRoutes[name]=loaders[name]().then(mod=>{loadedRoutes[name]=mod;delete loadingRoutes[name];return mod}).catch(e=>{delete loadingRoutes[name];throw e});
@@ -105,6 +105,6 @@ window.addEventListener("td:tools-refreshed",()=>{const aliases=getToolIdAliases
 clearTimeout(window.__tdBootTimer);bootstrapApp({
  restoreSession:()=>restoreUserSession({getSession,loadAccountData,hydrateCloud,state}),
  render,
- onReady:()=>{idle(()=>refreshToolCockpit().catch(e=>console.warn("Tools cockpit:",e)));idle(()=>{if(state.session)import("./services/telegram.js?v=5.74.0").then(m=>m.maybeAlertFixedBills(state.transactions)).catch(e=>console.warn("Telegram:",e))});const requested=location.hash.replace(/^#/,"");const fallback=canAccess(state.settings.startPage)?state.settings.startPage:(allowedModules()[0]||"account");view=state.session&&ACCESS_MODULES.includes(requested)&&canAccess(requested)?requested:state.session?fallback:"account";setTimeout(()=>handleFamilyInvite(),250)},
+ onReady:()=>{idle(()=>refreshToolCockpit().catch(e=>console.warn("Tools cockpit:",e)));idle(()=>{if(state.session)import("./services/telegram.js?v=5.75.0").then(m=>m.maybeAlertFixedBills(state.transactions)).catch(e=>console.warn("Telegram:",e))});const requested=location.hash.replace(/^#/,"");const fallback=canAccess(state.settings.startPage)?state.settings.startPage:(allowedModules()[0]||"account");view=state.session&&ACCESS_MODULES.includes(requested)&&canAccess(requested)?requested:state.session?fallback:"account";setTimeout(()=>handleFamilyInvite(),250)},
  onError:e=>{console.warn("Bootstrap:",e);clearSessionState(state);view="account"}
 });
