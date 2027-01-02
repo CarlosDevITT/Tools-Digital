@@ -1,4 +1,4 @@
-// Fluxo Tools (v5.77.0): editor de diagramas Draw.io embutido
+// Fluxo Tools (v5.78.0): editor de diagramas Draw.io embutido
 // (embed.diagrams.net, integração oficial via postMessage proto=json).
 // Substitui o canvas próprio anterior; nome, rota e permissão do módulo
 // continuam os mesmos. Os fluxos seguem salvos no mesmo lugar de antes
@@ -7,10 +7,10 @@
 // (nodes/edges do canvas) é convertido na abertura para XML equivalente
 // (rótulos, posições e conexões preservados) e o formato antigo continua
 // guardado no registro até o primeiro salvamento por cima.
-import { alertConfirm, alertPrompt } from "../lib/alerts.js?v=5.77.0";
-import { esc } from "../lib/dom.js?v=5.77.0";
-import { uid } from "../lib/format.js?v=5.77.0";
-import { rememberCloudDeletion, refreshSyncPendingFlag } from "../services/neon.js?v=5.77.0";
+import { alertConfirm, alertPrompt } from "../lib/alerts.js?v=5.78.0";
+import { esc } from "../lib/dom.js?v=5.78.0";
+import { uid } from "../lib/format.js?v=5.78.0";
+import { rememberCloudDeletion, refreshSyncPendingFlag } from "../services/neon.js?v=5.78.0";
 
 const EMBED_ORIGIN = "https://embed.diagrams.net";
 const EMPTY_XML = '<mxfile><diagram name="Página-1"></diagram></mxfile>';

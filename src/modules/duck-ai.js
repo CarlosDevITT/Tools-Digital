@@ -1,7 +1,7 @@
-// Duck.ai (v5.77.0): acesso rápido ao chat de IA do DuckDuckGo em
+// Duck.ai (v5.78.0): acesso rápido ao chat de IA do DuckDuckGo em
 // janela pop-up dedicada ao lado do painel (sem iframe/embed).
 // Nome de janela fixo: cliques repetidos focam a mesma janela.
-import { dialog } from "../lib/alerts.js?v=5.77.0";
+import { dialog } from "../lib/alerts.js?v=5.78.0";
 
 const DUCK_URL = "https://duck.ai";
 const WINDOW_NAME = "DuckAI_Assistant";

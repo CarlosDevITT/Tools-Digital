@@ -1,11 +1,12 @@
-// Temporizador Pomodoro (v5.77.0): widget compacto na sidebar +
-// botão flutuante no mobile. Estado único do módulo (duas montagens,
-// desktop e mobile, pintadas pela mesma função), timer por
+// Temporizador Pomodoro (v5.78.0): módulo próprio (menu + rota lazy)
+// e pill discreta no canto inferior só enquanto há sessão ativa
+// (rodando ou pausada no meio); parado no tempo cheio, nada aparece
+// fora do módulo. Estado único, timer por
 // timestamp-alvo (sem drift), som via Web Audio API e estatísticas
 // do dia em localStorage com reset automático à meia-noite.
 // Sessão/minutos só contam na CONCLUSÃO de um Foco (pausar ou
 // resetar no meio não soma parcial).
-import { dialog } from "../lib/alerts.js?v=5.77.0";
+import { dialog } from "../lib/alerts.js?v=5.78.0";
 
 const MODES = [
   { id: "focus", label: "Foco", minutes: 25 },
@@ -56,18 +57,29 @@ function currentRemaining() {
   return endAt ? Math.max(0, endAt - Date.now()) : remainingMs;
 }
 
-function widgetHtml() {
+export function pomodoroView() {
   const modeButtons = MODES.map((m) =>
-    `<button type="button" class="pomo-mode" data-pomo-mode="${m.id}">${m.label}</button>`).join("");
-  return `<div class="pomo-head"><span class="pomo-title">Pomodoro</span><span class="pomo-stats" data-pomo-stats></span></div>
+    `<button type="button" class="pomo-mode" data-pomo-mode="${m.id}" aria-pressed="false">${m.label}</button>`).join("");
+  return `<div class="pomo-page">
+<header class="pomo-page-head"><h1>Pomodoro</h1><p>Um bloco de foco por vez. Ao concluir, a próxima etapa já fica pronta.</p></header>
+<section class="pomo-card" aria-label="Temporizador Pomodoro">
 <div class="pomo-modes" role="group" aria-label="Modo do temporizador">${modeButtons}</div>
 <button type="button" class="pomo-time" data-pomo-edit title="Clique para editar os minutos" aria-label="Tempo restante. Clique para editar os minutos">25:00</button>
+<p class="pomo-hint">Clique no tempo para editar os minutos deste modo.</p>
 <div class="pomo-progress" aria-hidden="true"><span data-pomo-bar></span></div>
 <div class="pomo-controls">
-<button type="button" class="pomo-btn pomo-btn-main" data-pomo-toggle>Iniciar</button>
-<button type="button" class="pomo-btn" data-pomo-reset>Resetar</button>
+<button type="button" class="btn btn-primary pomo-btn-main" data-pomo-toggle>Iniciar</button>
+<button type="button" class="btn pomo-btn-reset" data-pomo-reset>Resetar</button>
+</div>
+</section>
+<dl class="pomo-stats-row">
+<div><dt>Sessões concluídas hoje</dt><dd data-pomo-stat-sessions>0</dd></div>
+<div><dt>Minutos focados hoje</dt><dd data-pomo-stat-minutes>0</dd></div>
+</dl>
 </div>`;
 }
+export function bindPomodoro() { paint(); }
+export { paint as paintPomodoro };
 
 function paint() {
   ensureStatsDay();
@@ -82,14 +94,23 @@ function paint() {
   document.querySelectorAll("[data-pomo-toggle]").forEach((el) => {
     el.textContent = endAt ? "Pausar" : remaining < total ? "Continuar" : "Iniciar";
   });
-  document.querySelectorAll("[data-pomo-stats]").forEach((el) => {
-    el.textContent = `${stats.sessions} sessões · ${stats.minutes} min hoje`;
-    el.title = "Sessões concluídas e minutos focados hoje";
+  document.querySelectorAll("[data-pomo-stat-sessions]").forEach((el) => { el.textContent = stats.sessions; });
+  document.querySelectorAll("[data-pomo-stat-minutes]").forEach((el) => { el.textContent = stats.minutes; });
+  document.querySelectorAll("[data-pomo-mode]").forEach((el) => {
+    el.setAttribute("aria-pressed", String(el.dataset.pomoMode === mode));
   });
-  const fab = document.querySelector("[data-pomo-fab]");
-  if (fab) {
-    fab.classList.toggle("running", !!endAt);
-    fab.querySelector("[data-pomo-fab-time]").textContent = endAt || remaining < total ? format(remaining) : "";
+  // Pill discreta: só com sessão ativa (rodando ou pausada no meio) e
+  // fora da própria tela do módulo, para não duplicar a informação.
+  const pill = document.querySelector("[data-pomo-pill]");
+  if (pill) {
+    const active = !!endAt || remaining < total;
+    const onModule = !!document.querySelector(".pomo-page");
+    pill.hidden = !active || onModule;
+    pill.querySelector("[data-pomo-pill-time]").textContent = format(remaining);
+    pill.querySelector("[data-pomo-pill-mode]").textContent = MODES.find((m) => m.id === mode).label;
+    const toggle = pill.querySelector("[data-pomo-pill-toggle]");
+    toggle.textContent = endAt ? "Pausar" : "Continuar";
+    toggle.setAttribute("aria-label", endAt ? "Pausar Pomodoro" : "Continuar Pomodoro");
   }
   document.title = endAt ? `(${format(remaining)}) ${MODES.find((m) => m.id === mode).label} · ${baseTitle}` : baseTitle;
 }
@@ -196,55 +217,31 @@ async function editMinutes() {
   reset(); // nova duração vale já, timer pausado no tempo cheio
 }
 
-export function openPomodoro() {
-  // Desktop: widget já visível na sidebar. Mobile: abre o painel flutuante.
-  const sheet = document.querySelector(".pomo-sheet");
-  if (sheet && window.matchMedia("(max-width:760px)").matches) {
-    sheet.hidden = false;
-    paint();
-  } else {
-    document.querySelector(".sidebar .pomo-widget")?.scrollIntoView({ block: "nearest" });
-  }
-}
-
 let initialized = false;
-export function initPomodoro({ toast } = {}) {
+export function initPomodoro({ toast, onOpen } = {}) {
   if (initialized) return;
   initialized = true;
   if (toast) notify = toast;
 
-  const sidebar = document.querySelector("#sidebar");
-  const footer = sidebar?.querySelector(".sidebar-footer");
-  if (sidebar && footer) {
-    const widget = document.createElement("section");
-    widget.className = "pomo-widget";
-    widget.setAttribute("aria-label", "Temporizador Pomodoro");
-    widget.innerHTML = widgetHtml();
-    sidebar.insertBefore(widget, footer);
-  }
-
-  // Mobile (sidebar oculta): botão flutuante discreto + painel.
-  const fab = document.createElement("button");
-  fab.type = "button";
-  fab.className = "pomo-fab";
-  fab.dataset.pomoFab = "";
-  fab.setAttribute("aria-label", "Abrir temporizador Pomodoro");
-  fab.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span data-pomo-fab-time></span>`;
-  const sheet = document.createElement("section");
-  sheet.className = "pomo-sheet pomo-widget";
-  sheet.hidden = true;
-  sheet.setAttribute("aria-label", "Temporizador Pomodoro");
-  sheet.innerHTML = `<button type="button" class="pomo-sheet-close" data-pomo-close aria-label="Fechar Pomodoro">×</button>${widgetHtml()}`;
-  document.body.append(fab, sheet);
-  fab.addEventListener("click", () => { sheet.hidden = !sheet.hidden; paint(); });
+  // Pill discreta no canto inferior: tempo + pausar/continuar;
+  // clicar no corpo abre o módulo. Oculta quando parado (paint()).
+  const pill = document.createElement("div");
+  pill.className = "pomo-pill";
+  pill.dataset.pomoPill = "";
+  pill.hidden = true;
+  pill.setAttribute("role", "status");
+  pill.setAttribute("aria-label", "Pomodoro em andamento");
+  pill.innerHTML = `<span class="pomo-pill-dot" aria-hidden="true"></span><button type="button" class="pomo-pill-open" data-pomo-open aria-label="Abrir o módulo Pomodoro"><span data-pomo-pill-mode>Foco</span><strong data-pomo-pill-time>25:00</strong></button><button type="button" class="pomo-pill-toggle" data-pomo-pill-toggle>Pausar</button>`;
+  document.body.append(pill);
 
   document.addEventListener("click", (event) => {
     const modeBtn = event.target.closest?.("[data-pomo-mode]");
     if (modeBtn) return setMode(modeBtn.dataset.pomoMode);
+    if (event.target.closest?.("[data-pomo-pill-toggle]")) return startPause();
+    if (event.target.closest?.("[data-pomo-open]")) return onOpen?.();
     if (event.target.closest?.("[data-pomo-toggle]")) return startPause();
     if (event.target.closest?.("[data-pomo-reset]")) return reset();
     if (event.target.closest?.("[data-pomo-edit]")) return editMinutes();
-    if (event.target.closest?.("[data-pomo-close]")) { sheet.hidden = true; }
   });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); paint(); });
   paint();

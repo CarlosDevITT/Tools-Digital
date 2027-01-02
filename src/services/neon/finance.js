@@ -1,4 +1,4 @@
-import {neon,getSession,iso,upsertRows,caches} from "./client.js?v=5.77.0";
+import {neon,getSession,iso,upsertRows,caches} from "./client.js?v=5.78.0";
 
 export async function txRow(t,owner){
  const amount=Math.abs(Number(t.amount||0));const isFamily=t.financeScope!=="business"&&t.personalScope==="family";const family=isFamily?await getFamilyFinanceContext(true):null;if(isFamily&&!family?.id)throw new Error("Workspace familiar não encontrado. Sincronize o Workspace Família antes de salvar.");
