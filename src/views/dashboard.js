@@ -1,12 +1,12 @@
-// Dashboard (atualizado v5.73.2) e telas simples.
+// Dashboard (atualizado v5.73.3) e telas simples.
 // Só dados reais já presentes no state/cockpit — nenhuma chamada nova
 // ao Neon e nenhum número inventado. Cards de módulo sem acesso
 // (canAccess) não aparecem.
-import { monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.73.2";
-import { projectSource } from "../modules/project-source.js?v=5.73.2";
-import { esc } from "../lib/dom.js?v=5.73.2";
-import { money, moneyValue, monthKey } from "../lib/format.js?v=5.73.2";
-import { renderChart } from "../lib/data-ui.js?v=5.73.2";
+import { monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.73.3";
+import { projectSource } from "../modules/project-source.js?v=5.73.3";
+import { esc } from "../lib/dom.js?v=5.73.3";
+import { money, moneyValue, monthKey } from "../lib/format.js?v=5.73.3";
+import { renderChart } from "../lib/data-ui.js?v=5.73.3";
 
 export function createDashboard(ctx) {
   const { state, store, tools, projects, toolCard, syncLabel, canAccess } = ctx;

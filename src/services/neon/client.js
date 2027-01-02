@@ -1,4 +1,30 @@
-import { createClient } from "https://esm.sh/@neondatabase/neon-js@0.7.0-beta?bundle";
+// neon-js via CDN com fallback: import estático de um único CDN
+// derrubava o boot inteiro (tela preta) se ele falhasse — ex.:
+// certificado recusado por relógio do aparelho atrasado
+// (MOZILLA_PKIX_ERROR_NOT_YET_VALID_CERTIFICATE no esm.sh).
+// Tenta esm.sh e depois jsDelivr (mesmo pacote/versão pinada);
+// se os dois falharem, mostra a tela de erro com orientação clara.
+const NEON_JS_CDNS=[
+ "https://esm.sh/@neondatabase/neon-js@0.7.0-beta?bundle",
+ "https://cdn.jsdelivr.net/npm/@neondatabase/neon-js@0.7.0-beta/+esm"
+];
+async function loadCreateClient(){
+ let lastError=null;
+ for(const url of NEON_JS_CDNS){
+  try{
+   const mod=await Promise.race([
+    import(url),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo esgotado ao carregar "+url)),12000))
+   ]);
+   if(typeof mod?.createClient==="function")return mod.createClient;
+   lastError=new Error("createClient ausente em "+url);
+  }catch(e){lastError=e;console.warn("neon-js CDN falhou:",url,e)}
+ }
+ console.error("neon-js não carregou de nenhum CDN:",lastError);
+ window.__tdFatal?.("Não foi possível carregar a biblioteca de conexão com o banco. Verifique a data e a hora do aparelho (relógio atrasado faz o navegador recusar os certificados) e a sua conexão com a internet, depois toque em Tentar novamente.");
+ throw lastError||new Error("neon-js indisponível");
+}
+const createClient=await loadCreateClient();
 
 const DATA_API_URL="https://ep-shy-hall-b4tnu7jl.apirest.c-6.us-east-2.aws.neon.tech/neondb/rest/v1";
 const AUTH_URL="https://ep-shy-hall-b4tnu7jl.neonauth.c-6.us-east-2.aws.neon.tech/neondb/auth";

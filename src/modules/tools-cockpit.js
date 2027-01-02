@@ -1,5 +1,5 @@
-import { tools as fallbackTools } from "../data/tools.js?v=5.73.2";
-import { listToolCockpitSnapshot, pendingOps } from "../services/neon.js?v=5.73.2";
+import { tools as fallbackTools } from "../data/tools.js?v=5.73.3";
+import { listToolCockpitSnapshot, pendingOps } from "../services/neon.js?v=5.73.3";
 
 // Cache v4: a v3 podia guardar no dispositivo as entradas pessoais
 // antigas do seed; subir a versão descarta esse cache na abertura.
