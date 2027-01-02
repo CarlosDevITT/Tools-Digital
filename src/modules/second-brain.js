@@ -1,8 +1,8 @@
-import{extractWikilinks,wikilinkQuery,replaceWikilinkTitle}from"./wikilinks.js?v=5.73.3";
-import{renderMarkdown}from"./markdown.js?v=5.73.3";
-import{NOTE_TYPES,defaultProperties,templateFor,propertyFields}from"./note-templates.js?v=5.73.3";
-import{mountKnowledgeGraph}from"./knowledge-graph.js?v=5.73.3";
-import{esc}from"../lib/dom.js?v=5.73.3";
+import{extractWikilinks,wikilinkQuery,replaceWikilinkTitle}from"./wikilinks.js?v=5.74.0";
+import{renderMarkdown}from"./markdown.js?v=5.74.0";
+import{NOTE_TYPES,defaultProperties,templateFor,propertyFields}from"./note-templates.js?v=5.74.0";
+import{mountKnowledgeGraph}from"./knowledge-graph.js?v=5.74.0";
+import{esc}from"../lib/dom.js?v=5.74.0";
 export function secondBrainView(notes=[]){const types=Object.entries(NOTE_TYPES).map(([k,v])=>'<option value="'+k+'">'+v.label+'</option>').join("");return '<section class="brain-shell"><div class="brain-head"><div><span class="eyebrow">Segundo Cérebro</span><h1>Knowledge Base</h1><p>Markdown, wikilinks, backlinks e grafo de conhecimento.</p></div><button class="primary" id="brainNew">＋ Nova nota</button></div><div class="brain-tabs"><button class="active" data-brain-tab="notes">Notas</button><button data-brain-tab="graph">Grafo</button></div><div id="brainNotes"><div class="brain-toolbar"><div class="tool-search-wrap">⌕<input id="brainSearch" class="search" placeholder="Buscar título, conteúdo ou tag..."></div><select id="brainType"><option value="">Todos os tipos</option>'+types+'</select><select id="brainTag"><option value="">Todas as tags</option>'+[...new Set(notes.flatMap(n=>n.tags||[]))].sort().map(t=>'<option value="'+esc(t)+'">#'+esc(t)+'</option>').join("")+'</select></div><div class="brain-list" id="brainList"></div></div><div id="brainGraphPanel" hidden><div class="brain-toolbar"><div class="tool-search-wrap">⌕<input id="graphSearch" class="search" placeholder="Filtrar nós..."></div><select id="graphType"><option value="">Todos os tipos</option>'+types+'</select><select id="graphTag"><option value="">Todas as tags</option>'+[...new Set(notes.flatMap(n=>n.tags||[]))].sort().map(t=>'<option value="'+esc(t)+'">#'+esc(t)+'</option>').join("")+'</select><button id="graphGlobal" class="ghost-action">Grafo global</button></div><div id="knowledgeGraph" class="knowledge-graph"></div></div><div id="brainEditorHost"></div></section>'}
 export function mountSecondBrain(root,{notes,onSave,onDelete,onSyncLinks,getBacklinks,getGraph,makeId,notify}){
  let active=null,graphDispose=null,graphData={nodes:[],links:[]};const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)];

@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.73.3): título, resumo em uma linha (total,
+Tela simples (v5.74.0): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -96,6 +96,17 @@ indicadores duplicados na página.
   login/Notas/Editar e uso. A grade repinta sem re-render da tela,
   mantendo busca e foco; sync do catálogo, fila offline e aliases
   `personal-*` seguem como estavam.
+
+## PairDrop (v5.74.0)
+
+Módulo de transferência P2P entre dispositivos: item **PairDrop** no menu
+lateral (com a mesma permissão dos demais módulos internos) abre a
+instância pública [pairdrop.net](https://pairdrop.net) embutida em iframe,
+com botão para abrir em nova aba como alternativa. Abra nos dois aparelhos
+na mesma rede Wi-Fi (ou na mesma sala pelo código/QR) e transfira direto
+entre eles — os arquivos não passam pelo painel. Nenhum código do projeto
+[schlagmichdoch/PairDrop](https://github.com/schlagmichdoch/PairDrop)
+(GPL-3.0) é copiado; é só o embed da instância pública.
 
 ## Performance (v5.68.0)
 
@@ -374,7 +385,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.73.3`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.74.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

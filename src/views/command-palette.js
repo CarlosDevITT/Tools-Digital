@@ -1,10 +1,10 @@
 // Command palette (extraído do main.js).
-import{localToolSearch,getKnowledgeIndex,getQuickLinks,getChecklists}from"../modules/tools-cockpit.js?v=5.73.3";
-import{openKnowledgeEntry}from"../modules/tools-knowledge.js?v=5.73.3";
-import{esc,$}from"../lib/dom.js?v=5.73.3";
+import{localToolSearch,getKnowledgeIndex,getQuickLinks,getChecklists}from"../modules/tools-cockpit.js?v=5.74.0";
+import{openKnowledgeEntry}from"../modules/tools-knowledge.js?v=5.74.0";
+import{esc,$}from"../lib/dom.js?v=5.74.0";
 export function createCommandPalette(ctx){
 const {state,toast,goTo,openTool,canAccess}=ctx;
-const overlay=$("#commandOverlay"),input=$("#commandInput"),results=$("#commandResults"),modules=[["dashboard","Início","Workspace"],["tools","Ferramentas","Módulo"],["projects","Projetos","Módulo"],["flow","Fluxo Tools","Módulo"],["qrcode","QR Code","Módulo"],["converter","Conversor de imagens","Módulo"],["notes","Notas","Módulo"],["finance","Financeiro","Módulo"],["account","Minha conta","Módulo"]];let commandIndex=0,commandItems=[];
+const overlay=$("#commandOverlay"),input=$("#commandInput"),results=$("#commandResults"),modules=[["dashboard","Início","Workspace"],["tools","Ferramentas","Módulo"],["projects","Projetos","Módulo"],["flow","Fluxo Tools","Módulo"],["qrcode","QR Code","Módulo"],["converter","Conversor de imagens","Módulo"],["pairdrop","PairDrop","Módulo"],["notes","Notas","Módulo"],["finance","Financeiro","Módulo"],["account","Minha conta","Módulo"]];let commandIndex=0,commandItems=[];
 const norm=s=>(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 function commandScore(text,term,base=0){if(!term)return base;const hay=norm(text),tokens=norm(term).split(/\s+/).filter(Boolean);let score=base;for(const token of tokens){if(hay===token)score+=40;else if(hay.startsWith(token))score+=18;else if(hay.includes(token))score+=6;else return-1}return score}
 function command(q=""){

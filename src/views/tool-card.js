@@ -4,10 +4,10 @@
 // O segundo parâmetro opcional é o termo de busca para destaque
 // (<mark>) em nome/descrição/tags; chamadas antigas map(toolCard)
 // passam o índice, por isso só string é aceita.
-import { findTool } from "../modules/tools-cockpit.js?v=5.73.3";
-import { esc } from "../lib/dom.js?v=5.73.3";
-import { moneyValue } from "../lib/format.js?v=5.73.3";
-import { saveSettings } from "../services/neon.js?v=5.73.3";
+import { findTool } from "../modules/tools-cockpit.js?v=5.74.0";
+import { esc } from "../lib/dom.js?v=5.74.0";
+import { moneyValue } from "../lib/format.js?v=5.74.0";
+import { saveSettings } from "../services/neon.js?v=5.74.0";
 
 const ACCENTS = { a: "aáàâãä", e: "eéèêë", i: "iíìîï", o: "oóòôõö", u: "uúùûü", c: "cç", n: "nñ" };
 function highlight(text, query) {

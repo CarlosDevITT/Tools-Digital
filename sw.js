@@ -1,21 +1,21 @@
-// Service worker — performance (v5.73.3):
+// Service worker — performance (v5.74.0):
 // - Precache só do essencial (casca + main + CSS); módulos lazy entram
 //   no cache de runtime na primeira visita à tela.
 // - Assets versionados (?v=) são imutáveis: cache-first, sem rede.
 //   (Antes era network-first com no-store: baixava tudo a cada load.)
 // - Navegação: stale-while-revalidate (abre do cache, atualiza atrás).
 // - Demais GET same-origin: stale-while-revalidate no runtime.
-const VERSION="5.73.3";
+const VERSION="5.74.0";
 const SHELL_CACHE="tools-digital-shell-"+VERSION;
 const RUNTIME_CACHE="tools-digital-runtime-"+VERSION;
 const CACHE_PREFIX="tools-digital-";
 const CORE=[
   "./",
   "./index.html","./404.html",
-  "./styles.css?v=5.73.3",
+  "./styles.css?v=5.74.0",
   "./manifest.json",
   "./assets/IMG_0162.JPG",
-  "./src/main.js?v=5.73.3"
+  "./src/main.js?v=5.74.0"
 ];
 
 async function cacheResponse(request,response,cacheName=RUNTIME_CACHE){
