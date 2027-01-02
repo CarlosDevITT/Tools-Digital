@@ -1,12 +1,12 @@
-// Dashboard (atualizado v5.73.1) e telas simples.
+// Dashboard (atualizado v5.73.2) e telas simples.
 // Só dados reais já presentes no state/cockpit — nenhuma chamada nova
 // ao Neon e nenhum número inventado. Cards de módulo sem acesso
 // (canAccess) não aparecem.
-import { monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.73.1";
-import { projectSource } from "../modules/project-source.js?v=5.73.1";
-import { esc } from "../lib/dom.js?v=5.73.1";
-import { money, moneyValue, monthKey } from "../lib/format.js?v=5.73.1";
-import { renderChart } from "../lib/data-ui.js?v=5.73.1";
+import { monthlySaasTotals } from "../modules/tools-cockpit.js?v=5.73.2";
+import { projectSource } from "../modules/project-source.js?v=5.73.2";
+import { esc } from "../lib/dom.js?v=5.73.2";
+import { money, moneyValue, monthKey } from "../lib/format.js?v=5.73.2";
+import { renderChart } from "../lib/data-ui.js?v=5.73.2";
 
 export function createDashboard(ctx) {
   const { state, store, tools, projects, toolCard, syncLabel, canAccess } = ctx;
@@ -46,7 +46,48 @@ export function createDashboard(ctx) {
     return months;
   }
 
+  // Saudação/data acompanham o relógio mesmo com o painel aberto por
+  // horas: timer leve de 60s + retorno à aba/janela atualizam só os
+  // dois textos (sem re-render, sem perder scroll, foco ou gráfico).
+  // Ao sair do dashboard, o próximo tick/wake não encontra os elementos
+  // e limpa timer e listeners; voltar à tela rearma pelo bindDashboard.
+  const greetingFor = (now) => {
+    const hour = now.getHours();
+    return hour >= 5 && hour < 12 ? "Bom dia" : hour >= 12 && hour < 18 ? "Boa tarde" : "Boa noite";
+  };
+  const firstNameOf = () => (state.profile?.display_name || state.session?.user?.name || "").trim().split(/\s+/)[0];
+  let clockTimer = null;
+  function paintClock() {
+    const greetingEl = document.querySelector("#dashGreeting");
+    const dateEl = document.querySelector("#dashDateLine");
+    if (!greetingEl || !dateEl || !greetingEl.isConnected) { stopClockWatcher(); return; }
+    const now = new Date();
+    const name = firstNameOf();
+    const greeting = `${greetingFor(now)}${name ? `, ${name}` : ""}.`;
+    if (greetingEl.textContent !== greeting) greetingEl.textContent = greeting;
+    const dateLine = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    if (dateEl.textContent !== dateLine) dateEl.textContent = dateLine;
+  }
+  function onClockWake() {
+    if (document.visibilityState === "hidden") return;
+    paintClock();
+  }
+  function stopClockWatcher() {
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = null;
+    document.removeEventListener("visibilitychange", onClockWake);
+    window.removeEventListener("focus", onClockWake);
+  }
+  function startClockWatcher() {
+    paintClock();
+    if (clockTimer) return;
+    clockTimer = setInterval(paintClock, 60000);
+    document.addEventListener("visibilitychange", onClockWake);
+    window.addEventListener("focus", onClockWake);
+  }
+
   function bindDashboard() {
+    startClockWatcher();
     const canvas = document.querySelector("#dashChart");
     if (!canvas || !can("finance")) return;
     const series = financeSeries();
@@ -80,9 +121,8 @@ export function createDashboard(ctx) {
 
   function dashboard() {
     const now = new Date();
-    const hour = now.getHours();
-    const greeting = hour >= 5 && hour < 12 ? "Bom dia" : hour >= 12 && hour < 18 ? "Boa tarde" : "Boa noite";
-    const firstName = (state.profile?.display_name || state.session?.user?.name || "").trim().split(/\s+/)[0];
+    const greeting = greetingFor(now);
+    const firstName = firstNameOf();
     const dateLine = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     const [syncText, syncStatus] = state.session ? syncLabel() : ["Sessão local", "offline"];
     const pendingOps = store?.get("td:ops:queue", [])?.length || 0;
@@ -156,10 +196,10 @@ export function createDashboard(ctx) {
       <header class="dash-hero">
         <div class="dash-hero-copy">
           <div class="dash-kicker">
-            <span class="eyebrow">${esc(dateLine)}</span>
+            <span class="eyebrow" id="dashDateLine">${esc(dateLine)}</span>
             <span id="syncStatus" class="sync-status ${syncStatus}"><i></i><span>${esc(syncText)}</span></span>
           </div>
-          <h1>${greeting}${firstName ? `, ${esc(firstName)}` : ""}.</h1>
+          <h1 id="dashGreeting">${greeting}${firstName ? `, ${esc(firstName)}` : ""}.</h1>
           <p>${syncPending || pendingOps
             ? `Há sincronização pendente${pendingOps ? ` (${pendingOps} operação(ões) na fila offline)` : ""} — sobe sozinha quando a conexão voltar.`
             : "Seu trabalho, projetos e ferramentas em um só lugar."}</p>

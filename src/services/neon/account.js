@@ -1,4 +1,4 @@
-import {neon,auth,getSession} from "./client.js?v=5.73.1";
+import {neon,auth,getSession} from "./client.js?v=5.73.2";
 
 export async function cloudCounts(){
  const s=await getSession();if(!s)return null;

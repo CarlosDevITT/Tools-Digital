@@ -1,4 +1,4 @@
-import{esc}from"../lib/dom.js?v=5.73.1";
+import{esc}from"../lib/dom.js?v=5.73.2";
 
 export async function restoreSession({getSession,loadAccountData,hydrateCloud,state}) {
   const session=await getSession();

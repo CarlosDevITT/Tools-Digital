@@ -1,4 +1,4 @@
-import {neon,getSession,iso,validUuid,upsertRows} from "./client.js?v=5.73.1";
+import {neon,getSession,iso,validUuid,upsertRows} from "./client.js?v=5.73.2";
 
 export function noteRow(n,owner){
  return {id:n.id,owner_id:owner,title:n.title||"",body:n.body||"",type:["book","event","concept","project","moc"].includes(n.type)?n.type:"concept",properties:n.properties&&typeof n.properties==="object"?n.properties:{},tags:Array.isArray(n.tags)?n.tags:[],pinned:!!n.pinned,favorite:!!n.favorite,created_at:iso(n.createdAt),updated_at:iso(n.updatedAt||n.createdAt)}
