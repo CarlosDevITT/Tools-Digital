@@ -75,7 +75,7 @@ escopo raiz. Não mova esses arquivos para subpastas.
 
 ## Ferramentas
 
-Tela simples (v5.75.1): título, resumo em uma linha (total,
+Tela simples (v5.76.0): título, resumo em uma linha (total,
 personalizadas e custo SaaS mensal quando cadastrado) e uma linha de
 atalhos compactos — **Stacks, Base de Conhecimento, SOPs, Links
 rápidos, Cofre e Ordens de Serviço** — que abrem os diálogos de cada
@@ -97,7 +97,7 @@ indicadores duplicados na página.
   mantendo busca e foco; sync do catálogo, fila offline e aliases
   `personal-*` seguem como estavam.
 
-## Fluxo Tools (v5.75.1)
+## Fluxo Tools (v5.76.0)
 
 Editor de diagramas **Draw.io** embutido (integração oficial
 `embed.diagrams.net`, comunicação via `postMessage`): o módulo mantém
@@ -110,7 +110,7 @@ Fluxos do canvas antigo (`nodes`/`edges`) são convertidos na abertura
 para o XML equivalente, preservando rótulos, posições e conexões; o
 formato antigo fica guardado em `document.legacy` até o salvamento.
 
-## PairDrop (v5.75.1)
+## PairDrop (v5.76.0)
 
 Módulo de transferência P2P entre dispositivos: item **PairDrop** no menu
 lateral (com a mesma permissão dos demais módulos internos) abre a
@@ -120,6 +120,19 @@ na mesma rede Wi-Fi (ou na mesma sala pelo código/QR) e transfira direto
 entre eles — os arquivos não passam pelo painel. Nenhum código do projeto
 [schlagmichdoch/PairDrop](https://github.com/schlagmichdoch/PairDrop)
 (GPL-3.0) é copiado; é só o embed da instância pública.
+
+## Pomodoro (v5.76.0)
+
+Widget compacto na sidebar (acima de "Buscar atualizações"; no mobile,
+botão flutuante com painel, e também pelo Ctrl+K): modos **Foco 25 /
+Pausa curta 5 / Pausa longa 15**, minutos editáveis clicando sobre o
+tempo (durações salvas em `td:pomodoro:durations`), iniciar/pausar/
+resetar com timer por timestamp-alvo, som suave via Web Audio API e
+toast ao concluir. Estatísticas do dia (sessões concluídas e minutos
+focados) em `td:pomodoro:stats`, com reset automático à meia-noite;
+sessão e minutos só contam na **conclusão** de um Foco — pausar ou
+resetar no meio não soma parcial. Ao concluir, sugere a próxima etapa
+(pausa longa a cada 4 sessões) sem iniciar sozinho.
 
 ## Performance (v5.68.0)
 
@@ -398,7 +411,7 @@ invalida o que já foi exposto.
 
 ## Versionamento e publicação
 
-O cache do PWA é controlado por uma **versão única** (hoje `5.75.1`). Ao
+O cache do PWA é controlado por uma **versão única** (hoje `5.76.0`). Ao
 publicar alterações, suba a versão **em todos os lugares ao mesmo tempo**,
 sempre com o mesmo número:
 

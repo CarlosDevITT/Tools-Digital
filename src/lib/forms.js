@@ -2,7 +2,7 @@
 // versões EXATAS fixadas na jsDelivr. Nada baixa no boot: cada helper
 // carrega a lib na primeira vez que uma view o chama. Se a CDN falhar,
 // o campo continua funcionando como input/select nativo.
-import { loadScript, loadStyle } from "./alerts.js?v=5.75.1";
+import { loadScript, loadStyle } from "./alerts.js?v=5.76.0";
 
 const CDN = "https://cdn.jsdelivr.net/npm/";
 export const FORM_LIB_VERSIONS = {
